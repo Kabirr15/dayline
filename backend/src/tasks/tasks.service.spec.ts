@@ -16,21 +16,26 @@ describe('TasksService', () => {
 
   it('reads tasks ordered by id', async () => {
     tasks.find.mockResolvedValue([]);
-    await expect(service.getAll()).resolves.toEqual([]);
-    expect(tasks.find).toHaveBeenCalledWith({ order: { id: 'ASC' } });
+    await expect(service.getAll(7)).resolves.toEqual([]);
+    expect(tasks.find).toHaveBeenCalledWith({
+      where: { ownerId: 7 },
+      order: { id: 'ASC' },
+    });
   });
 
   it('defaults new tasks to incomplete', async () => {
-    const task = { title: 'Learn TypeORM', completed: false };
+    const task = { ownerId: 7, title: 'Learn TypeORM', completed: false };
     tasks.create.mockReturnValue(task);
     tasks.save.mockResolvedValue(task);
-    await expect(service.create(task.title)).resolves.toEqual(task);
+    await expect(service.create(7, task.title)).resolves.toEqual(task);
     expect(tasks.create).toHaveBeenCalledWith(task);
     expect(tasks.save).toHaveBeenCalledWith(task);
   });
 
   it('rejects a missing task', async () => {
     tasks.findOneBy.mockResolvedValue(null);
-    await expect(service.getOne(999)).rejects.toBeInstanceOf(NotFoundException);
+    await expect(service.getOne(7, 999)).rejects.toBeInstanceOf(
+      NotFoundException,
+    );
   });
 });

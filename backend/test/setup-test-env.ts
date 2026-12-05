@@ -8,3 +8,4 @@ if (!/^\/[a-zA-Z0-9_]+_test$/.test(new URL(url).pathname)) {
   );
 }
 process.env.DATABASE_URL = url;
+process.env.JWT_SECRET = 'isolated-jest-test-secret-not-used-by-the-server';

@@ -10,39 +10,43 @@ export class TasksService {
     @InjectRepository(Task) private readonly tasks: Repository<Task>,
   ) {}
 
-  getAll(): Promise<Task[]> {
-    return this.tasks.find({ order: { id: 'ASC' } });
+  getAll(ownerId: number): Promise<Task[]> {
+    return this.tasks.find({ where: { ownerId }, order: { id: 'ASC' } });
   }
 
-  async getOne(id: number): Promise<Task> {
-    const task = await this.tasks.findOneBy({ id });
+  async getOne(ownerId: number, id: number): Promise<Task> {
+    const task = await this.tasks.findOneBy({ id, ownerId });
     if (!task) throw new NotFoundException('Task not found');
     return task;
   }
 
-  create(title: string, completed = false): Promise<Task> {
-    return this.tasks.save(this.tasks.create({ title, completed }));
+  create(ownerId: number, title: string, completed = false): Promise<Task> {
+    return this.tasks.save(this.tasks.create({ ownerId, title, completed }));
   }
 
-  async update(id: number, changes: UpdateTaskDto): Promise<Task> {
+  async update(
+    ownerId: number,
+    id: number,
+    changes: UpdateTaskDto,
+  ): Promise<Task> {
     if (changes.title === undefined && changes.completed === undefined) {
-      return this.getOne(id);
+      return this.getOne(ownerId, id);
     }
     const result = await this.tasks
       .createQueryBuilder()
       .update()
       .set(changes)
-      .where({ id })
+      .where({ id, ownerId })
       .returning('*')
       .execute();
     return this.requireReturnedTask((result.raw as Task[])[0]);
   }
 
-  async remove(id: number): Promise<Task> {
+  async remove(ownerId: number, id: number): Promise<Task> {
     const result = await this.tasks
       .createQueryBuilder()
       .delete()
-      .where({ id })
+      .where({ id, ownerId })
       .returning('*')
       .execute();
     return this.requireReturnedTask((result.raw as Task[])[0]);

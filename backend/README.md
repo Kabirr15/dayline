@@ -1,98 +1,107 @@
-<p align="center">
-  <a href="http://nestjs.com/" target="blank"><img src="https://nestjs.com/img/logo-small.svg" width="120" alt="Nest Logo" /></a>
-</p>
+# Task Manager Backend
 
-[circleci-image]: https://img.shields.io/circleci/build/github/nestjs/nest/master?token=abc123def456
-[circleci-url]: https://circleci.com/gh/nestjs/nest
+NestJS 11 and TypeScript API with PostgreSQL, TypeORM, JWT, Swagger, Jest, and Supertest. The API listens on port 3000 and allows the Vite development origin on port 5173 by default.
 
-  <p align="center">A progressive <a href="http://nodejs.org" target="_blank">Node.js</a> framework for building efficient and scalable server-side applications.</p>
-    <p align="center">
-<a href="https://www.npmjs.com/~nestjscore" target="_blank"><img src="https://img.shields.io/npm/v/@nestjs/core.svg" alt="NPM Version" /></a>
-<a href="https://www.npmjs.com/~nestjscore" target="_blank"><img src="https://img.shields.io/npm/l/@nestjs/core.svg" alt="Package License" /></a>
-<a href="https://www.npmjs.com/~nestjscore" target="_blank"><img src="https://img.shields.io/npm/dm/@nestjs/common.svg" alt="NPM Downloads" /></a>
-<a href="https://circleci.com/gh/nestjs/nest" target="_blank"><img src="https://img.shields.io/circleci/build/github/nestjs/nest/master" alt="CircleCI" /></a>
-<a href="https://discord.gg/G7Qnnhy" target="_blank"><img src="https://img.shields.io/badge/discord-online-brightgreen.svg" alt="Discord"/></a>
-<a href="https://opencollective.com/nest#backer" target="_blank"><img src="https://opencollective.com/nest/backers/badge.svg" alt="Backers on Open Collective" /></a>
-<a href="https://opencollective.com/nest#sponsor" target="_blank"><img src="https://opencollective.com/nest/sponsors/badge.svg" alt="Sponsors on Open Collective" /></a>
-  <a href="https://paypal.me/kamilmysliwiec" target="_blank"><img src="https://img.shields.io/badge/Donate-PayPal-ff3f59.svg" alt="Donate us"/></a>
-    <a href="https://opencollective.com/nest#sponsor"  target="_blank"><img src="https://img.shields.io/badge/Support%20us-Open%20Collective-41B883.svg" alt="Support us"></a>
-  <a href="https://twitter.com/nestframework" target="_blank"><img src="https://img.shields.io/twitter/follow/nestframework.svg?style=social&label=Follow" alt="Follow us on Twitter"></a>
-</p>
-  <!--[![Backers on Open Collective](https://opencollective.com/nest/backers/badge.svg)](https://opencollective.com/nest#backer)
-  [![Sponsors on Open Collective](https://opencollective.com/nest/sponsors/badge.svg)](https://opencollective.com/nest#sponsor)-->
+## Local setup
 
-## Description
+1. Use Node.js 24 and npm. Start an existing local PostgreSQL server.
+2. In pgAdmin or psql, connect as a PostgreSQL administrator. Create a new login role called task_app with a password and a dedicated database called task_manager owned by that role. In psql you can run:
 
-[Nest](https://github.com/nestjs/nest) framework TypeScript starter repository.
+   ```sql
+   CREATE ROLE task_app LOGIN;
+   \password task_app
+   CREATE DATABASE task_manager OWNER task_app;
+   ```
 
-## Project setup
+3. From the repository root, run:
 
-```bash
-$ npm install
+   ```powershell
+   cd backend
+   npm.cmd ci
+   Copy-Item .env.example .env
+   node -e "console.log(require('node:crypto').randomBytes(32).toString('hex'))"
+   ```
+
+4. Set DATABASE_URL and JWT_SECRET in .env using the role password and the generated secret. Percent-encode special characters in the URL password. Keep .env out of Git.
+
+   | Variable | Purpose |
+   | --- | --- |
+   | DATABASE_URL | PostgreSQL URL for the application database |
+   | JWT_SECRET | Random signing secret, at least 32 bytes |
+   | JWT_EXPIRES_IN_SECONDS | Access token lifetime, defaults to 900 |
+   | PORT | API port, defaults to 3000 |
+   | CORS_ORIGINS | Comma-separated origins without paths or trailing slashes. Defaults to http://localhost:5173 outside production |
+   | TEST_DATABASE_URL | Separate PostgreSQL database ending in _test, required for e2e |
+
+5. Apply migrations and start the API:
+
+   ```powershell
+   npm.cmd run migration:run
+   npm.cmd run migration:show
+   npm.cmd run start:dev
+   ```
+
+Open http://localhost:3000/docs for Swagger or http://localhost:3000/docs-json for the OpenAPI document. The migration CLI and Nest use the same TypeORM options. Schema synchronization is disabled. For compiled deployments run npm run build, then npx typeorm migration:run -d dist/database/data-source.js, then npm run start:prod with the deployment environment set.
+
+## API contract
+
+JSON requests use Content-Type: application/json. For protected routes send Authorization: Bearer followed by the accessToken from login. Register returns a profile. Login issues the token. Use the token until expiration, then log in again.
+
+| Method | Path | Request | Success |
+| --- | --- | --- | --- |
+| GET | / | — | 200 plain text |
+| GET | /about | — | 200 plain text |
+| POST | /auth/register | email, password | 201 profile |
+| POST | /auth/login | email, password | 200 { accessToken } |
+| GET | /auth/me | Bearer token | 200 profile |
+| GET | /tasks | Bearer token | 200 task array ordered by id |
+| GET | /tasks/:id | Bearer token | 200 task |
+| POST | /tasks | Bearer token, title, optional completed | 201 task |
+| PATCH | /tasks/:id | Bearer token, optional title and completed | 200 task |
+| DELETE | /tasks/:id | Bearer token | 200 deleted task |
+
+Profile fields are id, email, createdAt, and updatedAt. Task fields are id, title, completed, createdAt, updatedAt, and ownerId. IDs are positive integers and timestamps are ISO 8601 strings. A title must contain a non-whitespace character and be 1–120 characters long. completed defaults to false. Email is trimmed and lowercased. Passwords must contain a non-whitespace character and be 12–128 characters long.
+
+Validation failures return 400, including unknown fields and explicit nulls. Auth failures return 401. Missing or foreign-owned tasks return 404. Duplicate email returns 409. Error JSON includes statusCode and message, which can be an array for validation failures. Unexpected errors receive a generic 500.
+
+## PowerShell demo
+
+```powershell
+$api = 'http://localhost:3000'
+$creds = @{ email = "demo-$([guid]::NewGuid())@example.com"; password = 'correct horse battery staple' } | ConvertTo-Json
+Invoke-RestMethod "$api/auth/register" -Method Post -ContentType 'application/json' -Body $creds
+$login = Invoke-RestMethod "$api/auth/login" -Method Post -ContentType 'application/json' -Body $creds
+$headers = @{ Authorization = "Bearer $($login.accessToken)" }
+Invoke-RestMethod "$api/auth/me" -Headers $headers
+$task = Invoke-RestMethod "$api/tasks" -Method Post -Headers $headers -ContentType 'application/json' -Body '{"title":"Explain TypeORM"}'
+Invoke-RestMethod "$api/tasks" -Headers $headers
+Invoke-RestMethod "$api/tasks/$($task.id)" -Method Patch -Headers $headers -ContentType 'application/json' -Body '{"completed":true}'
+# Before deleting, restart the API and GET the task to demonstrate persistence.
+# Register and log in as a second user, then use that token to demonstrate a 404 on the first user's task.
+Invoke-RestMethod "$api/tasks/$($task.id)" -Method Delete -Headers $headers
 ```
 
-## Compile and run the project
+## Tests
 
-```bash
-# development
-$ npm run start
+Create a separate login role and empty database, such as task_manager_test owned by task_test. Set TEST_DATABASE_URL in .env or the current PowerShell session. The e2e suite runs migrations in that database and cleans up the two uniquely named accounts it creates. Unit tests use mocks and need no database.
 
-# watch mode
-$ npm run start:dev
-
-# production mode
-$ npm run start:prod
+```powershell
+npm.cmd run lint
+npm.cmd run build
+npm.cmd test -- --runInBand
+npm.cmd run test:e2e
 ```
 
-## Run tests
+## Architecture
 
-```bash
-# unit tests
-$ npm run test
+Controllers map HTTP requests to services. DTOs and the shared app configuration validate input. The JWT guard loads the account identified by the verified token. TasksService scopes repository queries to that account. TypeORM entities map rows and relationships, and migrations apply the schema explicitly. See [BACKEND_LEARNING_GUIDE.md](BACKEND_LEARNING_GUIDE.md) for examples and interview questions.
 
-# e2e tests
-$ npm run test:e2e
+## Troubleshooting
 
-# test coverage
-$ npm run test:cov
-```
-
-## Deployment
-
-When you're ready to deploy your NestJS application to production, there are some key steps you can take to ensure it runs as efficiently as possible. Check out the [deployment documentation](https://docs.nestjs.com/deployment) for more information.
-
-If you are looking for a cloud-based platform to deploy your NestJS application, check out [Mau](https://mau.nestjs.com), our official platform for deploying NestJS applications on AWS. Mau makes deployment straightforward and fast, requiring just a few simple steps:
-
-```bash
-$ npm install -g @nestjs/mau
-$ mau deploy
-```
-
-With Mau, you can deploy your application in just a few clicks, allowing you to focus on building features rather than managing infrastructure.
-
-## Resources
-
-Check out a few resources that may come in handy when working with NestJS:
-
-- Visit the [NestJS Documentation](https://docs.nestjs.com) to learn more about the framework.
-- For questions and support, please visit our [Discord channel](https://discord.gg/G7Qnnhy).
-- To dive deeper and get more hands-on experience, check out our official video [courses](https://courses.nestjs.com/).
-- Deploy your application to AWS with the help of [NestJS Mau](https://mau.nestjs.com) in just a few clicks.
-- Visualize your application graph and interact with the NestJS application in real-time using [NestJS Devtools](https://devtools.nestjs.com).
-- Need help with your project (part-time to full-time)? Check out our official [enterprise support](https://enterprise.nestjs.com).
-- To stay in the loop and get updates, follow us on [X](https://x.com/nestframework) and [LinkedIn](https://linkedin.com/company/nestjs).
-- Looking for a job, or have a job to offer? Check out our official [Jobs board](https://jobs.nestjs.com).
-
-## Support
-
-Nest is an MIT-licensed open source project. It can grow thanks to the sponsors and support by the amazing backers. If you'd like to join them, please [read more here](https://docs.nestjs.com/support).
-
-## Stay in touch
-
-- Author - [Kamil Myśliwiec](https://twitter.com/kammysliwiec)
-- Website - [https://nestjs.com](https://nestjs.com/)
-- Twitter - [@nestframework](https://twitter.com/nestframework)
-
-## License
-
-Nest is [MIT licensed](https://github.com/nestjs/nest/blob/master/LICENSE).
+- Connection refused means PostgreSQL may be stopped or listening on a different host or port.
+- Authentication failed means the PostgreSQL URL credentials or role need checking.
+- A missing relation such as tasks means migrations need to run against the same database the API uses.
+- The owner migration intentionally stops if the persistence-only branch already wrote ownerless tasks. Preserve that database and explicitly map its rows to real owners before upgrading, or start the final branch with a separate database.
+- A 401 after login may mean the token expired or the client sent the wrong Authorization header.
+- A browser CORS error often means CORS_ORIGINS omits the frontend's exact scheme, host, or port.
+- If PowerShell blocks npm.ps1, use npm.cmd as in the commands above.

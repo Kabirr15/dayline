@@ -6,38 +6,68 @@ import {
   Delete,
   Body,
   Param,
+  UseGuards,
 } from '@nestjs/common';
+import {
+  ApiBadRequestResponse,
+  ApiBearerAuth,
+  ApiCreatedResponse,
+  ApiNotFoundResponse,
+  ApiOkResponse,
+  ApiTags,
+  ApiUnauthorizedResponse,
+} from '@nestjs/swagger';
+import { JwtAuthGuard, CurrentUser } from '../auth/guards/jwt-auth.guard';
+import type { User } from '../users/user.entity';
 import { CreateTaskDto } from './dto/create-task.dto';
 import { UpdateTaskDto } from './dto/update-task.dto';
 import { TaskIdPipe } from './task-id.pipe';
 import { TasksService } from './tasks.service';
+import { Task } from './entities/task.entity';
 
+@ApiTags('tasks')
+@ApiBearerAuth()
+@ApiUnauthorizedResponse()
+@ApiBadRequestResponse()
+@UseGuards(JwtAuthGuard)
 @Controller('tasks')
 export class TasksController {
-  constructor(private readonly tasksService: TasksService) {}
+  constructor(private readonly tasks: TasksService) {}
 
   @Get()
-  getAll() {
-    return this.tasksService.getAll();
+  @ApiOkResponse({ type: [Task] })
+  getAll(@CurrentUser() user: User) {
+    return this.tasks.getAll(user.id);
   }
 
   @Get(':id')
-  getOne(@Param('id', TaskIdPipe) id: number) {
-    return this.tasksService.getOne(id);
+  @ApiOkResponse({ type: Task })
+  @ApiNotFoundResponse()
+  getOne(@CurrentUser() user: User, @Param('id', TaskIdPipe) id: number) {
+    return this.tasks.getOne(user.id, id);
   }
 
   @Post()
-  create(@Body() body: CreateTaskDto) {
-    return this.tasksService.create(body.title, body.completed);
+  @ApiCreatedResponse({ type: Task })
+  create(@CurrentUser() user: User, @Body() body: CreateTaskDto) {
+    return this.tasks.create(user.id, body.title, body.completed);
   }
 
   @Patch(':id')
-  update(@Param('id', TaskIdPipe) id: number, @Body() body: UpdateTaskDto) {
-    return this.tasksService.update(id, body);
+  @ApiOkResponse({ type: Task })
+  @ApiNotFoundResponse()
+  update(
+    @CurrentUser() user: User,
+    @Param('id', TaskIdPipe) id: number,
+    @Body() body: UpdateTaskDto,
+  ) {
+    return this.tasks.update(user.id, id, body);
   }
 
   @Delete(':id')
-  remove(@Param('id', TaskIdPipe) id: number) {
-    return this.tasksService.remove(id);
+  @ApiOkResponse({ type: Task })
+  @ApiNotFoundResponse()
+  remove(@CurrentUser() user: User, @Param('id', TaskIdPipe) id: number) {
+    return this.tasks.remove(user.id, id);
   }
 }
