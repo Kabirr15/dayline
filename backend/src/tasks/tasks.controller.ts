@@ -6,10 +6,10 @@ import {
   Delete,
   Body,
   Param,
-  ParseIntPipe,
 } from '@nestjs/common';
 import { CreateTaskDto } from './dto/create-task.dto';
 import { UpdateTaskDto } from './dto/update-task.dto';
+import { TaskIdPipe } from './task-id.pipe';
 import { TasksService } from './tasks.service';
 
 @Controller('tasks')
@@ -22,7 +22,7 @@ export class TasksController {
   }
 
   @Get(':id')
-  getOne(@Param('id', ParseIntPipe) id: number) {
+  getOne(@Param('id', TaskIdPipe) id: number) {
     return this.tasksService.getOne(id);
   }
 
@@ -32,12 +32,12 @@ export class TasksController {
   }
 
   @Patch(':id')
-  update(@Param('id', ParseIntPipe) id: number, @Body() body: UpdateTaskDto) {
+  update(@Param('id', TaskIdPipe) id: number, @Body() body: UpdateTaskDto) {
     return this.tasksService.update(id, body);
   }
 
   @Delete(':id')
-  remove(@Param('id', ParseIntPipe) id: number) {
+  remove(@Param('id', TaskIdPipe) id: number) {
     return this.tasksService.remove(id);
   }
 }

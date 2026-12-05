@@ -1,64 +1,55 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
-
-export interface Task {
-  id: number;
-  title: string;
-  completed: boolean;
-}
+import { InjectRepository } from '@nestjs/typeorm';
+import { Repository } from 'typeorm';
+import { UpdateTaskDto } from './dto/update-task.dto';
+import { Task } from './entities/task.entity';
 
 @Injectable()
 export class TasksService {
-  private nextId = 3;
+  constructor(
+    @InjectRepository(Task) private readonly tasks: Repository<Task>,
+  ) {}
 
-  private tasks: Task[] = [
-    { id: 1, title: 'Learn NestJS', completed: false },
-    { id: 2, title: 'Learn React', completed: false },
-  ];
-
-  getAll(): Task[] {
-    return this.tasks;
+  getAll(): Promise<Task[]> {
+    return this.tasks.find({ order: { id: 'ASC' } });
   }
 
-  getOne(id: number): Task {
-    const task = this.tasks.find((task) => task.id === id);
-
-    if (!task) {
-      throw new NotFoundException('Task not found');
-    }
-
+  async getOne(id: number): Promise<Task> {
+    const task = await this.tasks.findOneBy({ id });
+    if (!task) throw new NotFoundException('Task not found');
     return task;
   }
 
-  create(title: string, completed = false): Task {
-    const task: Task = {
-      id: this.nextId++,
-      title,
-      completed,
-    };
-
-    this.tasks.push(task);
-    return task;
+  create(title: string, completed = false): Promise<Task> {
+    return this.tasks.save(this.tasks.create({ title, completed }));
   }
 
-  update(id: number, changes: { title?: string; completed?: boolean }): Task {
-    const task = this.getOne(id);
-
-    if (changes.title !== undefined) {
-      task.title = changes.title;
+  async update(id: number, changes: UpdateTaskDto): Promise<Task> {
+    if (changes.title === undefined && changes.completed === undefined) {
+      return this.getOne(id);
     }
-
-    if (changes.completed !== undefined) {
-      task.completed = changes.completed;
-    }
-
-    return task;
+    const result = await this.tasks
+      .createQueryBuilder()
+      .update()
+      .set(changes)
+      .where({ id })
+      .returning('*')
+      .execute();
+    return this.requireReturnedTask((result.raw as Task[])[0]);
   }
 
-  remove(id: number): Task {
-    const task = this.getOne(id);
+  async remove(id: number): Promise<Task> {
+    const result = await this.tasks
+      .createQueryBuilder()
+      .delete()
+      .where({ id })
+      .returning('*')
+      .execute();
+    return this.requireReturnedTask((result.raw as Task[])[0]);
+  }
 
-    this.tasks = this.tasks.filter((task) => task.id !== id);
-
+  private requireReturnedTask(task: Task | undefined): Task {
+    if (!task) throw new NotFoundException('Task not found');
     return task;
   }
 }

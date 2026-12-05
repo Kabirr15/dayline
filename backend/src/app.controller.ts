@@ -14,5 +14,4 @@ export class AppController {
   getAbout(): string {
     return 'This is my Task Manager API';
   }
-  
 }

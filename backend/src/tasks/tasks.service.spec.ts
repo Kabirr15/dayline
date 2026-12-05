@@ -1,37 +1,36 @@
+import { NotFoundException } from '@nestjs/common';
+import { Repository } from 'typeorm';
+import { Task } from './entities/task.entity';
 import { TasksService } from './tasks.service';
 
 describe('TasksService', () => {
-  let service: TasksService;
+  const tasks = {
+    find: jest.fn(),
+    findOneBy: jest.fn(),
+    create: jest.fn(),
+    save: jest.fn(),
+  };
+  const service = new TasksService(tasks as unknown as Repository<Task>);
 
-  beforeEach(() => {
-    service = new TasksService();
+  beforeEach(() => jest.resetAllMocks());
+
+  it('reads tasks ordered by id', async () => {
+    tasks.find.mockResolvedValue([]);
+    await expect(service.getAll()).resolves.toEqual([]);
+    expect(tasks.find).toHaveBeenCalledWith({ order: { id: 'ASC' } });
   });
 
-  it('should return all tasks', () => {
-    expect(service.getAll()).toHaveLength(2);
+  it('defaults new tasks to incomplete', async () => {
+    const task = { title: 'Learn TypeORM', completed: false };
+    tasks.create.mockReturnValue(task);
+    tasks.save.mockResolvedValue(task);
+    await expect(service.create(task.title)).resolves.toEqual(task);
+    expect(tasks.create).toHaveBeenCalledWith(task);
+    expect(tasks.save).toHaveBeenCalledWith(task);
   });
 
-  it('should create a task', () => {
-    const task = service.create('Learn Prisma');
-
-    expect(task.title).toBe('Learn Prisma');
-    expect(task.completed).toBe(false);
-    expect(service.getAll()).toHaveLength(3);
-  });
-
-  it('should update a task', () => {
-    const task = service.update(1, { completed: true });
-
-    expect(task.completed).toBe(true);
-  });
-
-  it('should delete a task', () => {
-    service.remove(1);
-
-    expect(service.getAll()).toHaveLength(1);
-  });
-
-  it('should reject a nonexistent task', () => {
-    expect(() => service.getOne(999)).toThrow();
+  it('rejects a missing task', async () => {
+    tasks.findOneBy.mockResolvedValue(null);
+    await expect(service.getOne(999)).rejects.toBeInstanceOf(NotFoundException);
   });
 });
