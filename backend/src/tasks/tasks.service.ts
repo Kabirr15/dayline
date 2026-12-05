@@ -29,21 +29,18 @@ export class TasksService {
     return task;
   }
 
-  create(title: string): Task {
+  create(title: string, completed = false): Task {
     const task: Task = {
       id: this.nextId++,
       title,
-      completed: false,
+      completed,
     };
 
     this.tasks.push(task);
     return task;
   }
 
-  update(
-    id: number,
-    changes: { title?: string; completed?: boolean },
-  ): Task {
+  update(id: number, changes: { title?: string; completed?: boolean }): Task {
     const task = this.getOne(id);
 
     if (changes.title !== undefined) {

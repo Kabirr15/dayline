@@ -8,6 +8,8 @@ import {
   Param,
   ParseIntPipe,
 } from '@nestjs/common';
+import { CreateTaskDto } from './dto/create-task.dto';
+import { UpdateTaskDto } from './dto/update-task.dto';
 import { TasksService } from './tasks.service';
 
 @Controller('tasks')
@@ -25,15 +27,12 @@ export class TasksController {
   }
 
   @Post()
-  create(@Body() body: { title: string }) {
-    return this.tasksService.create(body.title);
+  create(@Body() body: CreateTaskDto) {
+    return this.tasksService.create(body.title, body.completed);
   }
 
   @Patch(':id')
-  update(
-    @Param('id', ParseIntPipe) id: number,
-    @Body() body: { title?: string; completed?: boolean },
-  ) {
+  update(@Param('id', ParseIntPipe) id: number, @Body() body: UpdateTaskDto) {
     return this.tasksService.update(id, body);
   }
 
