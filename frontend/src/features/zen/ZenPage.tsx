@@ -117,7 +117,7 @@ export function ZenPage() {
         <div className="zen-controls">{pondControl}</div>
         <div className="zen-intro">
           <h1 id="zen-title">Zen</h1>
-          <p>Start a timer and lock in on one task by the pond.</p>
+          <p>Start a timer and lock-in on one task by the pond.</p>
           <form onSubmit={(event) => { event.preventDefault(); start(); }}>
             <label htmlFor="zen-minutes">Focus duration in minutes</label>
             <div className="zen-start">
