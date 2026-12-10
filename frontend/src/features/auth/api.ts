@@ -12,6 +12,7 @@ export type Credentials = z.infer<typeof credentialsSchema>;
 export interface User {
   id: number;
   email: string;
+  nickname: string | null;
   createdAt: string;
   updatedAt: string;
 }
@@ -27,4 +28,9 @@ export const authApi = {
       body: JSON.stringify(data),
     }),
   me: (signal?: AbortSignal) => request<User>("/auth/me", { signal }),
+  updateNickname: (nickname: User["nickname"]) =>
+    request<User>("/auth/me", {
+      method: "PATCH",
+      body: JSON.stringify({ nickname }),
+    }),
 };

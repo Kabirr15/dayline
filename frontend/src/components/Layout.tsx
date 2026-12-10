@@ -26,7 +26,7 @@ export function Layout() {
     { path: "/active", label: "Active tasks", icon: Circle },
     { path: "/completed", label: "Completed", icon: CircleCheck },
   ];
-  const name = profile.data?.email.split("@")[0] ?? "Your workspace";
+  const name = profile.data?.nickname ?? "Your workspace";
   return (
     <div className="app-layout">
       <a href="#main" className="skip-link">

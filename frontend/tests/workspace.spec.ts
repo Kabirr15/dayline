@@ -2,6 +2,7 @@ import { test, expect, type Page } from "@playwright/test";
 const user = {
   id: 1,
   email: "kabir@example.com",
+  nickname: "kabir",
   createdAt: "2026-12-01T10:00:00Z",
   updatedAt: "2026-12-01T10:00:00Z",
 };

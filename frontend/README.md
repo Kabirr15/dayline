@@ -46,13 +46,14 @@ The visual system uses self-hosted DM Sans, warm paper surfaces, forest-green ac
 | POST | `/auth/register` | email, password | 201 profile |
 | POST | `/auth/login` | email, password | 200 `{ accessToken }` |
 | GET | `/auth/me` | bearer | 200 profile |
+| PATCH | `/auth/me` | bearer, `nickname` (1–40 characters or `null`) | 200 updated profile |
 | GET | `/tasks` | bearer | 200 task array |
 | GET | `/tasks/:id` | bearer | 200 task (loaded when editing) |
 | POST | `/tasks` | title, optional completed | 201 task |
 | PATCH | `/tasks/:id` | title and/or completed | 200 task |
 | DELETE | `/tasks/:id` | bearer | 200 deleted task |
 
-Profiles contain id, email, createdAt, updatedAt. Tasks add title, completed, ownerId. Titles contain 1–120 characters and at least one non-space character. Passwords contain 12–128 characters and at least one non-space character. Emails are trimmed/lowercased. Registration does not return a token, so the UI logs in after successful registration. Duplicate email is 409; invalid credentials and expired tokens are 401; missing and foreign tasks are 404. The client also handles 403, 429, network failures and server errors without displaying internal error bodies.
+Profiles contain id, email, nickname, createdAt, updatedAt. Tasks contain id, title, completed, ownerId, createdAt, and updatedAt. Settings saves the nickname to PostgreSQL, and it appears in the greeting and sidebar after sign-in. Titles contain 1–120 characters and at least one non-space character. Passwords contain 12–128 characters and at least one non-space character. Emails are trimmed/lowercased. Registration does not return a token, so the UI logs in after successful registration. Duplicate email is 409; invalid credentials and expired tokens are 401; missing and foreign tasks are 404. The client also handles 403, 429, network failures and server errors without displaying internal error bodies.
 
 ## Authentication tradeoff
 
@@ -83,7 +84,7 @@ The opt-in test registers two unique `dayline-e2e-…@example.com` accounts, exe
 
 ## Scope and next steps
 
-Backend source and schema definitions are unchanged. The existing two migrations were applied locally during setup. Token refresh, due dates, descriptions, priority, account deletion, and password changes would require reviewed backend extensions. Large task collections would benefit from server-side pagination and filtering. Add production hosting, HTTPS and deployment-specific CORS only when ready to publish.
+Apply the nickname migration with `npm.cmd run migration:run` from `backend` before starting the updated API. It adds an optional profile column and preserves existing users and tasks. Token refresh, due dates, descriptions, priority, account deletion, and password changes would require backend extensions. Large task collections would benefit from server-side pagination and filtering.
 
 ## Two-minute demonstration
 

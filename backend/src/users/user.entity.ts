@@ -18,6 +18,9 @@ export class User {
   @Column({ length: 254 })
   email!: string;
 
+  @Column({ type: 'varchar', length: 40, nullable: true })
+  nickname!: string | null;
+
   @Column({ select: false })
   passwordHash!: string;
 

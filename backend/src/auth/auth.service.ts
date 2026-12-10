@@ -25,7 +25,13 @@ export class AuthService {
     return { accessToken: await this.jwt.signAsync({ sub: user.id }) };
   }
 
-  profile({ id, email, createdAt, updatedAt }: User) {
-    return { id, email, createdAt, updatedAt };
+  async updateProfile(id: number, nickname: string | null) {
+    const user = await this.users.updateNickname(id, nickname);
+    if (!user) throw new UnauthorizedException();
+    return this.profile(user);
+  }
+
+  profile({ id, email, nickname, createdAt, updatedAt }: User) {
+    return { id, email, nickname: nickname ?? null, createdAt, updatedAt };
   }
 }

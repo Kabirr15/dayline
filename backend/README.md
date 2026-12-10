@@ -54,13 +54,14 @@ JSON requests use Content-Type: application/json. For protected routes send Auth
 | POST | /auth/register | email, password | 201 profile |
 | POST | /auth/login | email, password | 200 { accessToken } |
 | GET | /auth/me | Bearer token | 200 profile |
+| PATCH | /auth/me | Bearer token and `nickname` (1–40 characters or `null`) | 200 updated profile |
 | GET | /tasks | Bearer token | 200 task array ordered by id |
 | GET | /tasks/:id | Bearer token | 200 task |
 | POST | /tasks | Bearer token, title, optional completed | 201 task |
 | PATCH | /tasks/:id | Bearer token, optional title and completed | 200 task |
 | DELETE | /tasks/:id | Bearer token | 200 deleted task |
 
-Profile fields are id, email, createdAt, and updatedAt. Task fields are id, title, completed, createdAt, updatedAt, and ownerId. IDs are positive integers and timestamps are ISO 8601 strings. A title must contain a non-whitespace character and be 1–120 characters long. completed defaults to false. Email is trimmed and lowercased. Passwords must contain a non-whitespace character and be 12–128 characters long.
+Profile fields are id, email, nickname, createdAt, and updatedAt. An unset nickname is `null`. Task fields are id, title, completed, createdAt, updatedAt, and ownerId. IDs are positive integers and timestamps are ISO 8601 strings. A title must contain a non-whitespace character and be 1–120 characters long. completed defaults to false. Email is trimmed and lowercased. Passwords must contain a non-whitespace character and be 12–128 characters long.
 
 Validation failures return 400, including unknown fields and explicit nulls. Auth failures return 401. Missing or foreign-owned tasks return 404. Duplicate email returns 409. Error JSON includes statusCode and message, which can be an array for validation failures. Unexpected errors receive a generic 500.
 

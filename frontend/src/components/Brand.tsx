@@ -1,11 +1,14 @@
-import { Sunrise } from "lucide-react";
-export function Brand() {
+import type { ReactNode } from "react";
+
+export function Brand({ wordmark }: { wordmark?: ReactNode }) {
   return (
-    <div className="brand">
-      <span className="brand-mark">
-        <Sunrise size={23} strokeWidth={1.7} />
-      </span>
-      dayline<span className="brand-dot">.</span>
+    <div className={wordmark ? "brand brand--sign-in" : "brand"}>
+      <span className="brand-horizon" aria-hidden="true" />
+      {wordmark ?? (
+        <>
+          dayline<span className="brand-dot">.</span>
+        </>
+      )}
     </div>
   );
 }

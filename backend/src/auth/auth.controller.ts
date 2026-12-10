@@ -3,6 +3,7 @@ import {
   Controller,
   Get,
   HttpCode,
+  Patch,
   Post,
   UseGuards,
 } from '@nestjs/common';
@@ -18,6 +19,7 @@ import {
 import type { User } from '../users/user.entity';
 import { AuthService } from './auth.service';
 import { CredentialsDto } from './dto/credentials.dto';
+import { UpdateProfileDto } from './dto/update-profile.dto';
 import { TokenResponse, UserResponse } from './dto/auth-response.dto';
 import { CurrentUser, JwtAuthGuard } from './guards/jwt-auth.guard';
 
@@ -50,5 +52,15 @@ export class AuthController {
   @UseGuards(JwtAuthGuard)
   me(@CurrentUser() user: User) {
     return this.auth.profile(user);
+  }
+
+  @Patch('me')
+  @ApiBearerAuth()
+  @ApiOkResponse({ type: UserResponse })
+  @ApiBadRequestResponse()
+  @ApiUnauthorizedResponse()
+  @UseGuards(JwtAuthGuard)
+  updateMe(@CurrentUser() user: User, @Body() body: UpdateProfileDto) {
+    return this.auth.updateProfile(user.id, body.nickname);
   }
 }

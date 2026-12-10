@@ -1,10 +1,37 @@
 import { useState, type FormEvent } from "react";
 import { Link, Navigate, useNavigate } from "react-router-dom";
-import { ArrowRight, Eye, EyeOff, Check } from "lucide-react";
+import {
+  ArrowRight,
+  Eye,
+  EyeOff,
+  Check,
+  Mail,
+  LockKeyhole,
+} from "lucide-react";
 import { useMutation } from "@tanstack/react-query";
 import { authApi, credentialsSchema } from "./api";
 import { useAuth } from "../../providers/AuthProvider";
 import { Brand } from "../../components/Brand";
+import { EtherFabric } from "./EtherFabric";
+import TechText from "./TechText";
+
+const signInWordmark = (
+  <TechText
+    text="dayline."
+    className="sign-in-wordmark"
+    fontSize={106}
+    fontWeight={700}
+    align="left"
+    accentColor="var(--wordmark-accent)"
+    accentPeriod
+    dashLength={3}
+    dashGap={2}
+    strokeWidth={1.2}
+    specks={6}
+    labels={false}
+    sweep={false}
+  />
+);
 export function AuthPage({ register = false }: { register?: boolean }) {
   const auth = useAuth();
   const navigate = useNavigate();
@@ -46,7 +73,10 @@ export function AuthPage({ register = false }: { register?: boolean }) {
   return (
     <main className="auth-page">
       <section className="auth-story">
-        <Brand />
+        <EtherFabric />
+        <div className="auth-brand">
+          <Brand wordmark={signInWordmark} />
+        </div>
         <div className="story-copy">
           <span className="eyebrow">MAKE ROOM FOR WHAT MATTERS</span>
           <h1>
@@ -58,28 +88,18 @@ export function AuthPage({ register = false }: { register?: boolean }) {
             <br />
             Find your focus. Move things forward.
           </p>
-          <div className="sun-art" aria-hidden="true">
-            <div />
-            <span />
-          </div>
         </div>
         <div className="story-footer">
           <span>Your day, with intention.</span>
           <span>ONE THING AT A TIME</span>
         </div>
       </section>
-      <section className="auth-form-panel">
-        <div className="mobile-brand">
-          <Brand />
-        </div>
+      <section className="auth-form-panel" aria-labelledby="auth-form-heading">
         <div className="auth-form-wrap">
-          <span className="eyebrow">YOUR PERSONAL WORKSPACE</span>
-          <h2>{register ? "Start with a clear mind." : "Welcome back."}</h2>
-          <p className="muted">
-            {register
-              ? "A quiet place for everything you want to do."
-              : "Your next small step starts here."}
-          </p>
+          <h2 id="auth-form-heading">
+            {register ? "Create your account." : "Welcome back."}
+          </h2>
+
           {auth.expired && (
             <p className="notice" role="status">
               Your session has expired. Sign in to pick up where you left off.
@@ -93,25 +113,33 @@ export function AuthPage({ register = false }: { register?: boolean }) {
           )}
           <form onSubmit={submit} noValidate>
             <label htmlFor="email">Email address</label>
-            <input
-              autoFocus
-              id="email"
-              name="email"
-              type="email"
-              autoComplete="email"
-              placeholder="you@example.com"
-              maxLength={254}
-              aria-invalid={!!errors.email}
-              aria-describedby={errors.email ? "email-error" : undefined}
-              required
-            />
+            <div className="auth-input">
+              <Mail className="auth-input-icon" size={17} aria-hidden="true" />
+              <input
+                autoFocus
+                id="email"
+                name="email"
+                type="email"
+                autoComplete="email"
+                placeholder="you@example.com"
+                maxLength={254}
+                aria-invalid={!!errors.email}
+                aria-describedby={errors.email ? "email-error" : undefined}
+                required
+              />
+            </div>
             {errors.email && (
               <p className="field-error" id="email-error">
                 {errors.email}
               </p>
             )}
             <label htmlFor="password">Password</label>
-            <div className="password-field">
+            <div className="password-field auth-input">
+              <LockKeyhole
+                className="auth-input-icon"
+                size={17}
+                aria-hidden="true"
+              />
               <input
                 id="password"
                 name="password"
@@ -120,7 +148,9 @@ export function AuthPage({ register = false }: { register?: boolean }) {
                 minLength={12}
                 maxLength={128}
                 aria-invalid={!!errors.password}
-                aria-describedby="password-help"
+                aria-describedby={
+                  register || errors.password ? "password-help" : undefined
+                }
                 required
               />
               <button
@@ -132,13 +162,15 @@ export function AuthPage({ register = false }: { register?: boolean }) {
                 {show ? <EyeOff size={18} /> : <Eye size={18} />}
               </button>
             </div>
-            <p
-              className={errors.password ? "field-error" : "field-hint"}
-              id="password-help"
-            >
-              {errors.password ||
-                "12–128 characters, with at least one non-space character."}
-            </p>
+            {(register || errors.password) && (
+              <p
+                className={errors.password ? "field-error" : "field-hint"}
+                id="password-help"
+              >
+                {errors.password ||
+                  "12–128 characters, with at least one non-space character."}
+              </p>
+            )}
             {mutation.error && (
               <p className="form-error" role="alert">
                 {mutation.error.message}
@@ -164,11 +196,7 @@ export function AuthPage({ register = false }: { register?: boolean }) {
               <ArrowRight size={14} />
             </Link>
           </p>
-          <p className="auth-note">
-            A focused space. No noise. Just your next step.
-          </p>
         </div>
-        <span className="auth-bottom">A little progress goes a long way.</span>
       </section>
     </main>
   );

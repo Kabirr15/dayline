@@ -1,11 +1,19 @@
 import { INestApplication, ValidationPipe } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { DocumentBuilder, SwaggerModule } from '@nestjs/swagger';
+import type { NextFunction, Request, Response } from 'express';
 
 export function configureApp(app: INestApplication) {
   app.enableCors({
     origin: app.get(ConfigService).getOrThrow<string[]>('CORS_ORIGINS'),
   });
+  app.use(
+    ['/auth', '/tasks'],
+    (_req: Request, res: Response, next: NextFunction) => {
+      res.setHeader('Cache-Control', 'no-store');
+      next();
+    },
+  );
   app.useGlobalPipes(
     new ValidationPipe({
       transform: true,

@@ -5,6 +5,8 @@ export class UserResponse {
   id!: number;
   @ApiProperty({ format: 'email' })
   email!: string;
+  @ApiProperty({ type: String, nullable: true })
+  nickname!: string | null;
   @ApiProperty()
   createdAt!: Date;
   @ApiProperty()

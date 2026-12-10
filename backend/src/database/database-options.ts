@@ -3,13 +3,18 @@ import { Task } from '../tasks/entities/task.entity';
 import { User } from '../users/user.entity';
 import { CreateTasks1780000000000 } from './migrations/1780000000000-create-tasks';
 import { AddTaskOwners1780000000001 } from './migrations/1780000000001-add-task-owners';
+import { AddUserNickname1780000000002 } from './migrations/1780000000002-add-user-nickname';
 
 export function databaseOptions(url: string): DataSourceOptions {
   return {
     type: 'postgres',
     url,
     entities: [Task, User],
-    migrations: [CreateTasks1780000000000, AddTaskOwners1780000000001],
+    migrations: [
+      CreateTasks1780000000000,
+      AddTaskOwners1780000000001,
+      AddUserNickname1780000000002,
+    ],
     synchronize: false,
   };
 }

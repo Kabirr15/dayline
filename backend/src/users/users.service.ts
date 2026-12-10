@@ -28,6 +28,11 @@ export class UsersService {
     return this.users.findOneBy({ id });
   }
 
+  async updateNickname(id: number, nickname: string | null) {
+    await this.users.update(id, { nickname });
+    return this.findById(id);
+  }
+
   findForLogin(email: string) {
     return this.users
       .createQueryBuilder('user')

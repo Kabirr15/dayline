@@ -46,7 +46,9 @@ export function TasksPage({ view = "overview" }: { view?: string }) {
   const visible = selectTasks(tasks, status, search, sort);
   const heading =
     view === "overview"
-      ? `Hello, ${user.email.split("@")[0]}.`
+      ? user.nickname
+        ? `Hello, ${user.nickname}.`
+        : "Hello there."
       : view === "active"
         ? "Room to move forward."
         : view === "completed"
