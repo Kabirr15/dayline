@@ -4,16 +4,21 @@ import { User } from '../users/user.entity';
 import { CreateTasks1780000000000 } from './migrations/1780000000000-create-tasks';
 import { AddTaskOwners1780000000001 } from './migrations/1780000000001-add-task-owners';
 import { AddUserNickname1780000000002 } from './migrations/1780000000002-add-user-nickname';
+import { AddWorkspaces1780000000003 } from './migrations/1780000000003-add-workspaces';
+import { Workspace } from '../workspaces/workspace.entity';
+import { AddTaskPriority1780000000004 } from './migrations/1780000000004-add-task-priority';
 
 export function databaseOptions(url: string): DataSourceOptions {
   return {
     type: 'postgres',
     url,
-    entities: [Task, User],
+    entities: [Task, User, Workspace],
     migrations: [
       CreateTasks1780000000000,
       AddTaskOwners1780000000001,
       AddUserNickname1780000000002,
+      AddWorkspaces1780000000003,
+      AddTaskPriority1780000000004,
     ],
     synchronize: false,
   };

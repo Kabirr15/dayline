@@ -6,6 +6,8 @@ import {
   Delete,
   Body,
   Param,
+  ParseIntPipe,
+  Query,
   UseGuards,
 } from '@nestjs/common';
 import {
@@ -14,6 +16,7 @@ import {
   ApiCreatedResponse,
   ApiNotFoundResponse,
   ApiOkResponse,
+  ApiQuery,
   ApiTags,
   ApiUnauthorizedResponse,
 } from '@nestjs/swagger';
@@ -35,9 +38,14 @@ export class TasksController {
   constructor(private readonly tasks: TasksService) {}
 
   @Get()
+  @ApiQuery({ name: 'workspaceId', type: Number, required: false })
   @ApiOkResponse({ type: [Task] })
-  getAll(@CurrentUser() user: User) {
-    return this.tasks.getAll(user.id);
+  getAll(
+    @CurrentUser() user: User,
+    @Query('workspaceId', new ParseIntPipe({ optional: true }))
+    workspaceId?: number,
+  ) {
+    return this.tasks.getAll(user.id, workspaceId);
   }
 
   @Get(':id')
@@ -48,9 +56,15 @@ export class TasksController {
   }
 
   @Post()
+  @ApiQuery({ name: 'workspaceId', type: Number, required: false })
   @ApiCreatedResponse({ type: Task })
-  create(@CurrentUser() user: User, @Body() body: CreateTaskDto) {
-    return this.tasks.create(user.id, body.title, body.completed);
+  create(
+    @CurrentUser() user: User,
+    @Body() body: CreateTaskDto,
+    @Query('workspaceId', new ParseIntPipe({ optional: true }))
+    workspaceId?: number,
+  ) {
+    return this.tasks.create(user.id, body, workspaceId);
   }
 
   @Patch(':id')

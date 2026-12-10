@@ -1,3 +1,4 @@
+import { useState } from "react";
 import { NavLink, Outlet, useLocation } from "react-router-dom";
 import {
   LayoutDashboard,
@@ -11,15 +12,32 @@ import {
 import { useQuery } from "@tanstack/react-query";
 import { Brand } from "./Brand";
 import { useAuth } from "../providers/AuthProvider";
-import { authApi } from "../features/auth/api";
+import { authApi, type User } from "../features/auth/api";
 import { ErrorState, Loading } from "./Feedback";
+import {
+  workspaceKey,
+  workspacesApi,
+  type Workspace,
+} from "../features/workspaces/api";
+import { WorkspaceSwitcher } from "../features/workspaces/WorkspaceSwitcher";
+
+export type WorkspaceContext = { user: User; workspace: Workspace };
+
 export function Layout() {
   const auth = useAuth();
   const location = useLocation();
+  const [activeId, setActiveId] = useState<number>();
   const profile = useQuery({
     queryKey: ["me"],
     queryFn: ({ signal }) => authApi.me(signal),
   });
+  const workspaces = useQuery({
+    queryKey: workspaceKey,
+    queryFn: ({ signal }) => workspacesApi.list(signal),
+  });
+  const workspace =
+    workspaces.data?.find((candidate) => candidate.id === activeId) ??
+    workspaces.data?.[0];
   const items = [
     { path: "/", label: "Overview", icon: LayoutDashboard },
     { path: "/tasks", label: "All tasks", icon: ListTodo },
@@ -34,12 +52,13 @@ export function Layout() {
       </a>
       <aside className="sidebar">
         <Brand />
-        <div className="workspace-label">
-          <span className="workspace-icon">P</span>
-          <div>
-            Personal workspace<small>A little space to focus</small>
-          </div>
-        </div>
+        {workspace && workspaces.data && (
+          <WorkspaceSwitcher
+            workspaces={workspaces.data}
+            active={workspace}
+            select={setActiveId}
+          />
+        )}
         <span className="nav-label">WORKSPACE</span>
         <nav aria-label="Main navigation">
           {items.map((item) => (
@@ -50,21 +69,6 @@ export function Layout() {
           ))}
         </nav>
         <div className="sidebar-bottom">
-          <div className="sidebar-note">
-            <span className="small-sun" aria-hidden="true">
-              ✳
-            </span>
-            <strong>
-              Small steps.
-              <br />
-              Meaningful progress.
-            </strong>
-            <p>
-              You don’t have to do it all.
-              <br />
-              Just start with one thing.
-            </p>
-          </div>
           <NavLink className="settings-link" to="/settings">
             <Settings size={18} />
             Settings
@@ -88,7 +92,10 @@ export function Layout() {
       <div className="main-shell">
         <header className="topbar">
           <span>
-            My workspace <span className="breadcrumb">/</span>{" "}
+            <span className="breadcrumb-workspace" title={workspace?.name}>
+              {workspace?.name ?? "Workspace"}
+            </span>{" "}
+            <span className="breadcrumb">/</span>{" "}
             <strong>
               {location.pathname === "/"
                 ? "Overview"
@@ -105,15 +112,26 @@ export function Layout() {
           </span>
         </header>
         <main id="main" className="main-content">
-          {profile.isPending ? (
+          {profile.isPending || workspaces.isPending ? (
             <Loading />
           ) : profile.isError ? (
             <ErrorState
               error={profile.error}
               retry={() => void profile.refetch()}
             />
+          ) : workspaces.isError ? (
+            <ErrorState
+              error={workspaces.error}
+              retry={() => void workspaces.refetch()}
+            />
+          ) : workspace ? (
+            <Outlet
+              context={
+                { user: profile.data, workspace } satisfies WorkspaceContext
+              }
+            />
           ) : (
-            <Outlet context={profile.data} />
+            <p role="alert">No workspace is available for this account.</p>
           )}
         </main>
         <footer className="app-footer">

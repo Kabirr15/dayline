@@ -55,15 +55,22 @@ JSON requests use Content-Type: application/json. For protected routes send Auth
 | POST | /auth/login | email, password | 200 { accessToken } |
 | GET | /auth/me | Bearer token | 200 profile |
 | PATCH | /auth/me | Bearer token and `nickname` (1–40 characters or `null`) | 200 updated profile |
-| GET | /tasks | Bearer token | 200 task array ordered by id |
+| GET | /workspaces | Bearer token | 200 workspace array, Personal first |
+| POST | /workspaces | Bearer token, name | 201 workspace |
+| DELETE | /workspaces/:id | Bearer token | 200 `{ id, personalId, movedTasks }` |
+| GET | /tasks | Bearer token, optional `workspaceId` query parameter | 200 task array ordered by id |
 | GET | /tasks/:id | Bearer token | 200 task |
-| POST | /tasks | Bearer token, title, optional completed | 201 task |
-| PATCH | /tasks/:id | Bearer token, optional title and completed | 200 task |
+| POST | /tasks | Bearer token, title, optional completed and priority, optional `workspaceId` query parameter | 201 task |
+| PATCH | /tasks/:id | Bearer token, optional title, completed, and priority | 200 task |
 | DELETE | /tasks/:id | Bearer token | 200 deleted task |
 
 Profile fields are id, email, nickname, createdAt, and updatedAt. An unset nickname is `null`. Task fields are id, title, completed, createdAt, updatedAt, and ownerId. IDs are positive integers and timestamps are ISO 8601 strings. A title must contain a non-whitespace character and be 1–120 characters long. completed defaults to false. Email is trimmed and lowercased. Passwords must contain a non-whitespace character and be 12–128 characters long.
 
 Validation failures return 400, including unknown fields and explicit nulls. Auth failures return 401. Missing or foreign-owned tasks return 404. Duplicate email returns 409. Error JSON includes statusCode and message, which can be an array for validation failures. Unexpected errors receive a generic 500.
+
+Each account starts with a Personal workspace. The workspace migration assigns existing tasks to their owner's Personal workspace. A workspace name is 1–48 characters and is unique per account, ignoring case. Task responses include `workspaceId`. `GET /tasks` without a workspace ID still lists all of the caller's own tasks, and `POST /tasks` without it creates a task in Personal. The API verifies workspace ownership, and PostgreSQL requires the task and workspace to share the same owner.
+
+Deleting a workspace moves its tasks to Personal in the same database transaction. Personal itself cannot be deleted. Task priority can be `high`, `medium`, or `low`. Existing tasks and new tasks without a priority default to `medium`.
 
 ## PowerShell demo
 

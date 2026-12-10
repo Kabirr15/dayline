@@ -1,31 +1,29 @@
 import { useEffect, useState } from "react";
 import { useOutletContext } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
-import {
-  ArrowUpRight,
-  Check,
-  CircleCheck,
-  Plus,
-  Search,
-  Sunrise,
-  X,
-} from "lucide-react";
-import { motion, useReducedMotion } from "motion/react";
-import type { User } from "../auth/api";
-import { tasksApi, selectTasks, type Task } from "./api";
+import { Check, CircleCheck, Plus, Search, Sunrise, X } from "lucide-react";
+import type { WorkspaceContext } from "../../components/Layout";
+import { tasksApi, taskListKey, selectTasks, type Task } from "./api";
 import { TaskRow } from "./TaskRow";
 import { TaskDialog } from "./TaskDialog";
 import { ErrorState, Loading } from "../../components/Feedback";
 export function TasksPage({ view = "overview" }: { view?: string }) {
-  const user = useOutletContext<User>();
-  const reduced = useReducedMotion();
+  const context = useOutletContext<WorkspaceContext>();
+  return <WorkspaceTasks key={context.workspace.id} {...context} view={view} />;
+}
+
+function WorkspaceTasks({
+  user,
+  workspace,
+  view,
+}: WorkspaceContext & { view: string }) {
   const query = useQuery({
-    queryKey: ["tasks"],
-    queryFn: ({ signal }) => tasksApi.list(signal),
+    queryKey: taskListKey(workspace.id),
+    queryFn: ({ signal }) => tasksApi.list(workspace.id, signal),
   });
   const [search, setSearch] = useState("");
   const [filter, setFilter] = useState("all");
-  const [sort, setSort] = useState("newest");
+  const [sort, setSort] = useState("priority");
   const [dialog, setDialog] = useState<{
     task?: Task;
     remove?: boolean;
@@ -56,7 +54,7 @@ export function TasksPage({ view = "overview" }: { view?: string }) {
           : "Everything, in one place.";
   return (
     <>
-      <section className="page-heading">
+      <section className="page-heading tasks-page-heading">
         <div>
           <div className="date-label">
             <Sunrise size={17} />
@@ -67,13 +65,6 @@ export function TasksPage({ view = "overview" }: { view?: string }) {
             })}
           </div>
           <h1>{heading}</h1>
-          <p className="muted">
-            {view === "overview"
-              ? "A clear mind starts with a little order. Let’s find your focus."
-              : view === "completed"
-                ? "Every finished task is a small win worth keeping."
-                : "Big ideas or small errands. Give them a place."}
-          </p>
         </div>
         <button className="primary" onClick={() => setDialog({})}>
           <Plus size={18} />
@@ -86,75 +77,6 @@ export function TasksPage({ view = "overview" }: { view?: string }) {
         <ErrorState error={query.error} retry={() => void query.refetch()} />
       ) : (
         <>
-          {view === "overview" && (
-            <section className="overview-grid" aria-label="Task overview">
-              <div className="stats-panel">
-                <div className="section-kicker">
-                  THE BIG PICTURE <ArrowUpRight size={17} />
-                </div>
-                <div className="stats">
-                  <div>
-                    <strong>{tasks.length.toString().padStart(2, "0")}</strong>
-                    <span>Total tasks</span>
-                  </div>
-                  <div>
-                    <strong>{active.toString().padStart(2, "0")}</strong>
-                    <span>In progress</span>
-                  </div>
-                  <div>
-                    <strong className="green-text">
-                      {complete.toString().padStart(2, "0")}
-                    </strong>
-                    <span>Completed</span>
-                  </div>
-                </div>
-                <div className="stats-footer">
-                  <span className="status-dot" />
-                  Your workspace, at a glance.
-                </div>
-              </div>
-              <div className="progress-panel">
-                <div>
-                  <span className="section-kicker">MAKING PROGRESS</span>
-                  <h2>
-                    {percent === 100 && tasks.length
-                      ? "A clean slate."
-                      : "One step at a time."}
-                  </h2>
-                  <p>
-                    {tasks.length
-                      ? `${complete} of ${tasks.length} tasks completed.`
-                      : "Your first task is a fresh start."}
-                  </p>
-                </div>
-                <div
-                  className="progress-ring"
-                  role="progressbar"
-                  aria-label="Tasks completed"
-                  aria-valuenow={percent}
-                  aria-valuemin={0}
-                  aria-valuemax={100}
-                >
-                  <svg viewBox="0 0 100 100" aria-hidden="true">
-                    <circle cx="50" cy="50" r="42" />
-                    <motion.circle
-                      cx="50"
-                      cy="50"
-                      r="42"
-                      strokeDasharray="264"
-                      initial={false}
-                      animate={{ strokeDashoffset: 264 * (1 - percent / 100) }}
-                      transition={{ duration: reduced ? 0 : 0.25 }}
-                    />
-                  </svg>
-                  <span>
-                    {percent}
-                    <small>%</small>
-                  </span>
-                </div>
-              </div>
-            </section>
-          )}
           <section className="task-section" aria-labelledby="task-list-heading">
             <div className="list-heading">
               <div>
@@ -168,13 +90,38 @@ export function TasksPage({ view = "overview" }: { view?: string }) {
                         : "All tasks"}
                   <span className="count">{visible.length}</span>
                 </h2>
-                <p className="muted">
-                  {view === "completed"
-                    ? "A little evidence of your effort."
-                    : "A little less in your head. A little more getting done."}
-                </p>
               </div>
             </div>
+            {view === "overview" && (
+              <div
+                className="overview-strip"
+                role="group"
+                aria-label="Task overview"
+              >
+                <dl className="overview-totals">
+                  <div>
+                    <dt>Total</dt>
+                    <dd>{tasks.length}</dd>
+                  </div>
+                  <div>
+                    <dt>Active</dt>
+                    <dd>{active}</dd>
+                  </div>
+                  <div>
+                    <dt>Done</dt>
+                    <dd>{complete}</dd>
+                  </div>
+                </dl>
+                <div className="overview-progress">
+                  <span>{percent}% complete</span>
+                  <progress
+                    aria-label="Tasks completed"
+                    value={percent}
+                    max={100}
+                  />
+                </div>
+              </div>
+            )}
             <div className="task-toolbar">
               {view !== "active" && view !== "completed" && (
                 <div className="filter-tabs" aria-label="Filter tasks">
@@ -217,6 +164,7 @@ export function TasksPage({ view = "overview" }: { view?: string }) {
                   value={sort}
                   onChange={(event) => setSort(event.target.value)}
                 >
+                  <option value="priority">Priority first</option>
                   <option value="newest">Newest first</option>
                   <option value="oldest">Oldest first</option>
                   <option value="title">Title A–Z</option>
@@ -270,17 +218,12 @@ export function TasksPage({ view = "overview" }: { view?: string }) {
               <Plus size={17} />
               Add a little intention to your day
             </button>
-            <div className="list-footer">
-              <span>
-                {active} active · {complete} completed
-              </span>
-              <span>One thing at a time.</span>
-            </div>
           </section>
         </>
       )}
       {dialog && (
         <TaskDialog
+          workspaceId={workspace.id}
           {...dialog}
           close={() => setDialog(null)}
           notify={setToast}

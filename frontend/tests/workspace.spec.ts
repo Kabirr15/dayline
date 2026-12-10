@@ -7,6 +7,7 @@ const user = {
   updatedAt: "2026-12-01T10:00:00Z",
 };
 const token = `header.${Buffer.from(JSON.stringify({ exp: Math.floor(Date.now() / 1000) + 900 })).toString("base64url")}.signature`;
+const taskList = /^http:\/\/localhost:3000\/tasks\?workspaceId=1$/;
 async function mockApi(page: Page) {
   let tasks = [
     "Review the API integration",
@@ -19,6 +20,8 @@ async function mockApi(page: Page) {
     title,
     completed: index > 2,
     ownerId: 1,
+    workspaceId: 1,
+    priority: "medium",
     createdAt: "2026-12-08T08:00:00Z",
     updatedAt: "2026-12-08T08:00:00Z",
   }));
@@ -37,12 +40,15 @@ async function mockApi(page: Page) {
     if (path === "/auth/login") return reply({ accessToken: token });
     if (path === "/auth/register") return reply(user, 201);
     if (path === "/auth/me") return reply(user);
+    if (path === "/workspaces")
+      return reply([{ id: 1, name: "Personal", isDefault: true }]);
     if (path === "/tasks" && method === "GET") return reply(tasks);
     if (path === "/tasks" && method === "POST") {
       const task = {
         ...tasks[0],
         id: 99,
         completed: false,
+        priority: "medium",
         ...request.postDataJSON(),
       };
       tasks.push(task);
@@ -149,6 +155,9 @@ test("errors, session expiry, keyboard dialog and responsive layouts", async ({
         () => document.documentElement.scrollWidth <= innerWidth,
       ),
     ).toBe(true);
+    expect(
+      (await page.locator(".task-row").first().boundingBox())!.y,
+    ).toBeLessThan(width <= 390 ? 640 : 580);
     await page.screenshot({
       path: `test-results/overview-${width}.png`,
       fullPage: true,
@@ -168,7 +177,7 @@ test("errors, session expiry, keyboard dialog and responsive layouts", async ({
     path: "test-results/overview-dark-390.png",
     fullPage: true,
   });
-  await page.route("http://localhost:3000/tasks", (route) => route.abort());
+  await page.route(taskList, (route) => route.abort());
   await page.getByRole("link", { name: "Settings" }).click();
   await page.waitForTimeout(100);
   await page.getByRole("link", { name: "All tasks" }).click();
@@ -202,7 +211,7 @@ test("task loading failure retries, failed writes preserve data, and 401 signs o
   page,
 }) => {
   await mockApi(page);
-  await page.route("http://localhost:3000/tasks", (route) =>
+  await page.route(taskList, (route) =>
     route.fulfill({ status: 500, json: {} }),
   );
   await login(page);
@@ -210,7 +219,7 @@ test("task loading failure retries, failed writes preserve data, and 401 signs o
     "Something went wrong on the server",
   );
   await expect(page.locator(".task-row")).toHaveCount(0);
-  await page.unroute("http://localhost:3000/tasks");
+  await page.unroute(taskList);
   await page.getByRole("button", { name: "Try again" }).click();
   await expect(page.locator(".task-row")).toHaveCount(5);
   await page.route("http://localhost:3000/tasks/1", (route) =>

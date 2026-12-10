@@ -2,13 +2,24 @@ import { useState, type FormEvent } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Modal } from "../../components/Modal";
 import { ErrorState, Loading } from "../../components/Feedback";
-import { tasksApi, titleSchema, type Task } from "./api";
+import {
+  tasksApi,
+  taskListKey,
+  titleSchema,
+  taskPriorities,
+  priorityLabels,
+  prioritySchema,
+  type Task,
+  type TaskInput,
+} from "./api";
 export function TaskDialog({
+  workspaceId,
   task,
   remove = false,
   close,
   notify,
 }: {
+  workspaceId: number;
   task?: Task;
   remove?: boolean;
   close: () => void;
@@ -22,14 +33,14 @@ export function TaskDialog({
     enabled: !!task && !remove,
   });
   const mutation = useMutation({
-    mutationFn: (title: string) =>
+    mutationFn: (input: TaskInput) =>
       remove
         ? tasksApi.remove(task!.id)
         : task
-          ? tasksApi.update(task.id, { title })
-          : tasksApi.create({ title }),
+          ? tasksApi.update(task.id, input)
+          : tasksApi.create(workspaceId, input),
     onSuccess: () => {
-      void client.invalidateQueries({ queryKey: ["tasks"] });
+      void client.invalidateQueries({ queryKey: taskListKey(workspaceId) });
       if (task) client.removeQueries({ queryKey: ["task", task.id] });
       notify(
         remove
@@ -43,15 +54,17 @@ export function TaskDialog({
   });
   function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    const result = titleSchema.safeParse(
-      new FormData(event.currentTarget).get("title"),
-    );
+    const form = new FormData(event.currentTarget);
+    const result = titleSchema.safeParse(form.get("title"));
     if (!result.success) {
       setError(result.error.issues[0].message);
       return;
     }
     setError("");
-    mutation.mutate(result.data);
+    mutation.mutate({
+      title: result.data,
+      priority: prioritySchema.parse(form.get("priority")),
+    });
   }
   return (
     <Modal
@@ -88,7 +101,7 @@ export function TaskDialog({
             <button
               className="danger"
               disabled={mutation.isPending}
-              onClick={() => mutation.mutate("")}
+              onClick={() => mutation.mutate({ title: "" })}
             >
               {mutation.isPending ? "Deleting…" : "Delete task"}
             </button>
@@ -117,6 +130,30 @@ export function TaskDialog({
           <p id="title-help" className={error ? "field-error" : "field-hint"}>
             {error || "Keep it simple. Up to 120 characters."}
           </p>
+          <fieldset className="priority-picker">
+            <legend>Priority</legend>
+            <div className="priority-options">
+              {taskPriorities.map((priority) => (
+                <label
+                  key={priority}
+                  className={"priority-option priority-" + priority}
+                >
+                  <input
+                    type="radio"
+                    name="priority"
+                    value={priority}
+                    defaultChecked={
+                      priority === (detail.data?.priority ?? "medium")
+                    }
+                  />
+                  <span>
+                    <i className="priority-dot" aria-hidden="true" />
+                    {priorityLabels[priority]}
+                  </span>
+                </label>
+              ))}
+            </div>
+          </fieldset>
           {detail.data && (
             <p className="field-hint">
               Created {new Date(detail.data.createdAt).toLocaleDateString()} ·

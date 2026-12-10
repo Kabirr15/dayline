@@ -2,11 +2,12 @@ import { useState, type FormEvent } from "react";
 import { useOutletContext } from "react-router-dom";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { Monitor, Moon, Sun, Check, LogOut } from "lucide-react";
-import { authApi, type User } from "../auth/api";
+import { authApi } from "../auth/api";
+import type { WorkspaceContext } from "../../components/Layout";
 import { useTheme } from "../../providers/ThemeProvider";
 import { useAuth } from "../../providers/AuthProvider";
 export function SettingsPage() {
-  const user = useOutletContext<User>();
+  const { user } = useOutletContext<WorkspaceContext>();
   const { theme, setTheme } = useTheme();
   const auth = useAuth();
   const client = useQueryClient();

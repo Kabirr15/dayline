@@ -5,7 +5,7 @@ export default defineConfig({
   build: {
     rollupOptions: {
       output: {
-        manualChunks: { motion: ["motion/react"], validation: ["zod"] },
+        manualChunks: { validation: ["zod"] },
       },
     },
   },

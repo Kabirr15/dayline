@@ -2,6 +2,7 @@ import { ApiProperty } from '@nestjs/swagger';
 import { Index, JoinColumn, ManyToOne } from 'typeorm';
 import type { Relation } from 'typeorm';
 import { User } from '../../users/user.entity';
+import { TASK_PRIORITIES, type TaskPriority } from '../task-priority';
 import {
   Column,
   CreateDateColumn,
@@ -20,6 +21,10 @@ export class Task {
   @Column({ type: 'varchar', length: 120 })
   title!: string;
 
+  @ApiProperty({ enum: TASK_PRIORITIES, default: 'medium' })
+  @Column({ type: 'varchar', length: 6, default: 'medium' })
+  priority!: TaskPriority;
+
   @ApiProperty()
   @Column({ default: false })
   completed!: boolean;
@@ -35,6 +40,10 @@ export class Task {
   @Index('IDX_tasks_ownerId')
   @Column()
   ownerId!: number;
+
+  @ApiProperty()
+  @Column()
+  workspaceId!: number;
 
   @ManyToOne(() => User, (user) => user.tasks, {
     nullable: false,

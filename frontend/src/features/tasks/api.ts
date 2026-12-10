@@ -1,5 +1,13 @@
 import { z } from "zod";
 import { request } from "../../lib/api-client";
+export const taskPriorities = ["high", "medium", "low"] as const;
+export const prioritySchema = z.enum(taskPriorities);
+export type TaskPriority = z.infer<typeof prioritySchema>;
+export const priorityLabels: Record<TaskPriority, string> = {
+  high: "High",
+  medium: "Medium",
+  low: "Low",
+};
 export interface Task {
   id: number;
   title: string;
@@ -7,19 +15,33 @@ export interface Task {
   createdAt: string;
   updatedAt: string;
   ownerId: number;
+  workspaceId: number;
+  priority: TaskPriority;
 }
 export const titleSchema = z
   .string()
   .trim()
   .min(1, "Give your task a title.")
   .max(120, "Keep the title to 120 characters.");
-export type TaskInput = { title: string; completed?: boolean };
+export type TaskInput = {
+  title: string;
+  completed?: boolean;
+  priority?: TaskPriority;
+};
+export const taskListKey = (workspaceId: number) =>
+  ["tasks", workspaceId] as const;
+const workspaceTasksPath = (workspaceId: number) =>
+  `/tasks?workspaceId=${workspaceId}`;
 export const tasksApi = {
-  list: (signal?: AbortSignal) => request<Task[]>("/tasks", { signal }),
+  list: (workspaceId: number, signal?: AbortSignal) =>
+    request<Task[]>(workspaceTasksPath(workspaceId), { signal }),
   one: (id: number, signal?: AbortSignal) =>
     request<Task>(`/tasks/${id}`, { signal }),
-  create: (input: TaskInput) =>
-    request<Task>("/tasks", { method: "POST", body: JSON.stringify(input) }),
+  create: (workspaceId: number, input: TaskInput) =>
+    request<Task>(workspaceTasksPath(workspaceId), {
+      method: "POST",
+      body: JSON.stringify(input),
+    }),
   update: (id: number, input: Partial<TaskInput>) =>
     request<Task>(`/tasks/${id}`, {
       method: "PATCH",
@@ -44,6 +66,9 @@ export function selectTasks(
         ? a.title.localeCompare(b.title)
         : sort === "oldest"
           ? a.id - b.id
-          : b.id - a.id,
+          : sort === "priority"
+            ? taskPriorities.indexOf(a.priority) -
+                taskPriorities.indexOf(b.priority) || b.id - a.id
+            : b.id - a.id,
     );
 }

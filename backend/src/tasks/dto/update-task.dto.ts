@@ -1,11 +1,13 @@
 import { ApiPropertyOptional } from '@nestjs/swagger';
 import {
   IsBoolean,
+  IsIn,
   IsString,
   Length,
   Matches,
   ValidateIf,
 } from 'class-validator';
+import { TASK_PRIORITIES, type TaskPriority } from '../task-priority';
 
 export class UpdateTaskDto {
   @ValidateIf((_object, value) => value !== undefined)
@@ -19,4 +21,9 @@ export class UpdateTaskDto {
   @ApiPropertyOptional()
   @IsBoolean()
   completed?: boolean;
+
+  @ValidateIf((_object, value) => value !== undefined)
+  @ApiPropertyOptional({ enum: TASK_PRIORITIES })
+  @IsIn(TASK_PRIORITIES)
+  priority?: TaskPriority;
 }

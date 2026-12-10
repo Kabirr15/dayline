@@ -2,6 +2,7 @@ import { ConflictException, Injectable } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { QueryFailedError, Repository } from 'typeorm';
 import { User } from './user.entity';
+import { Workspace } from '../workspaces/workspace.entity';
 
 @Injectable()
 export class UsersService {
@@ -11,7 +12,17 @@ export class UsersService {
 
   async create(email: string, passwordHash: string) {
     try {
-      return await this.users.save(this.users.create({ email, passwordHash }));
+      return await this.users.manager.transaction(async (manager) => {
+        const user = await manager.save(
+          manager.create(User, { email, passwordHash }),
+        );
+        await manager.insert(Workspace, {
+          ownerId: user.id,
+          name: 'Personal',
+          isDefault: true,
+        });
+        return user;
+      });
     } catch (error) {
       const driver =
         error instanceof QueryFailedError

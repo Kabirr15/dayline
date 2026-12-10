@@ -12,7 +12,7 @@ test("real NestJS registration, CRUD, ownership, duplicate email and logout", as
     process.env.RUN_LIVE !== "1",
     "Opt in with RUN_LIVE=1 against your local backend. Creates and cleans up only uniquely named test accounts.",
   );
-  test.setTimeout(60000);
+  test.setTimeout(90000);
   const email = `dayline-e2e-${Date.now()}@example.com`;
   const otherEmail = email.replace("@", "-other@");
   const password = "dayline integration test password";
@@ -94,12 +94,41 @@ test("real NestJS registration, CRUD, ownership, duplicate email and logout", as
     expect(stored.rows).toEqual([
       { title: "Explain real persistence", completed: true },
     ]);
+    const workspacePicker = page.getByRole("combobox", { name: "Workspace" });
+    const personalId = await workspacePicker.inputValue();
+    expect(String(tasks[0].workspaceId)).toBe(personalId);
+    await page.getByRole("button", { name: "New workspace" }).click();
+    await page.getByLabel("Workspace name").fill("Study");
+    await page.getByRole("button", { name: "Create workspace" }).click();
+    await expect(workspacePicker.locator("option:checked")).toHaveText("Study");
+    const studyId = await workspacePicker.inputValue();
+    await expect(
+      page.getByRole("heading", { name: "A fresh start awaits." }),
+    ).toBeVisible();
+    await page.getByRole("button", { name: "New task", exact: true }).click();
+    await page.getByLabel("Task title").fill("Study-only task");
+    await page.getByRole("radio", { name: "High" }).check();
+    await page
+      .getByRole("button", { name: "Create task", exact: true })
+      .click();
+    await expect(
+      page.getByRole("button", { name: "Study-only task", exact: true }),
+    ).toBeVisible();
+    await workspacePicker.selectOption(personalId);
+    await expect(
+      page.getByRole("button", { name: "Study-only task", exact: true }),
+    ).toHaveCount(0);
     await page.getByRole("button", { name: "Log out" }).click();
     await expect(page).toHaveURL(/login/);
     await signInFromForm();
     await expect(
       page.getByRole("heading", { name: "Hello, Kabir Test." }),
     ).toBeVisible();
+    await workspacePicker.selectOption(studyId);
+    await expect(
+      page.getByRole("button", { name: "Study-only task", exact: true }),
+    ).toBeVisible();
+    await workspacePicker.selectOption(personalId);
     await page.getByRole("link", { name: "Completed", exact: true }).click();
     const completedControl = page.getByRole("button", {
       name: "Mark active: Explain real persistence",
@@ -120,6 +149,14 @@ test("real NestJS registration, CRUD, ownership, duplicate email and logout", as
     expect(profile.headers()["cache-control"]).toBe("no-store");
     expect(await profile.json()).toMatchObject({ nickname: "Kabir Test" });
     expect(await profile.json()).not.toHaveProperty("passwordHash");
+    expect(
+      (
+        await request.patch(`http://localhost:3000/tasks/${tasks[0].id}`, {
+          headers,
+          data: { priority: "urgent" },
+        })
+      ).status(),
+    ).toBe(400);
     expect(
       (
         await request.patch("http://localhost:3000/auth/me", {
@@ -155,6 +192,41 @@ test("real NestJS registration, CRUD, ownership, duplicate email and logout", as
     const otherHeaders = {
       Authorization: `Bearer ${(await otherLogin.json()).accessToken}`,
     };
+    const foreignWorkspaceTasks = `http://localhost:3000/tasks?workspaceId=${studyId}`;
+    const studyWorkspaceUrl = `http://localhost:3000/workspaces/${studyId}`;
+    expect(
+      (
+        await request.delete(studyWorkspaceUrl, { headers: otherHeaders })
+      ).status(),
+    ).toBe(404);
+    expect(
+      (
+        await request.delete(`http://localhost:3000/workspaces/${personalId}`, {
+          headers,
+        })
+      ).status(),
+    ).toBe(409);
+    expect(
+      (
+        await request.get(foreignWorkspaceTasks, { headers: otherHeaders })
+      ).status(),
+    ).toBe(404);
+    expect(
+      (
+        await request.post(foreignWorkspaceTasks, {
+          headers: otherHeaders,
+          data: { title: "Other account task" },
+        })
+      ).status(),
+    ).toBe(404);
+    expect(
+      (
+        await request.post("http://localhost:3000/workspaces", {
+          headers,
+          data: { name: "study" },
+        })
+      ).status(),
+    ).toBe(409);
     for (const method of ["get", "patch", "delete"] as const)
       expect(
         (
@@ -215,6 +287,67 @@ test("real NestJS registration, CRUD, ownership, duplicate email and logout", as
         await request.get("http://localhost:3000/auth/me", { headers })
       ).json(),
     ).toMatchObject({ nickname: null });
+    await page.getByRole("link", { name: "Overview", exact: true }).click();
+    await workspacePicker.selectOption(studyId);
+    const high = page
+      .locator(".task-row")
+      .filter({ hasText: "Study-only task" });
+    await expect(high.locator(".task-priority")).toHaveText("High");
+    await page.getByRole("button", { name: "New task", exact: true }).click();
+    await page.getByLabel("Task title").fill("Later study task");
+    await page.getByRole("radio", { name: "Low" }).check();
+    await page
+      .getByRole("button", { name: "Create task", exact: true })
+      .click();
+    await expect(
+      page.getByRole("button", { name: "Later study task", exact: true }),
+    ).toBeVisible();
+    await expect(page.locator(".task-row").first()).toContainText(
+      "Study-only task",
+    );
+    await page.getByRole("button", { name: "Edit: Later study task" }).click();
+    await page.getByRole("radio", { name: "High" }).check();
+    await page.getByRole("button", { name: "Save changes" }).click();
+    await expect(page.locator(".task-row").first()).toContainText(
+      "Later study task",
+    );
+    await page
+      .getByRole("button", { name: "Delete workspace", exact: true })
+      .click();
+    await page.getByRole("button", { name: "Keep workspace" }).click();
+    await expect(workspacePicker.locator("option:checked")).toHaveText("Study");
+    await page
+      .getByRole("button", { name: "Delete workspace", exact: true })
+      .click();
+    await page
+      .getByRole("dialog")
+      .getByRole("button", { name: "Delete workspace", exact: true })
+      .click();
+    await expect(workspacePicker.locator("option:checked")).toHaveText(
+      "Personal",
+    );
+    await expect(
+      workspacePicker.locator("option", { hasText: "Study" }),
+    ).toHaveCount(0);
+    await expect(
+      page.getByRole("button", { name: "Study-only task", exact: true }),
+    ).toBeVisible();
+    await expect(
+      page.getByRole("button", { name: "Later study task", exact: true }),
+    ).toBeVisible();
+    const moved = await request.get(
+      `http://localhost:3000/tasks?workspaceId=${personalId}`,
+      { headers },
+    );
+    expect(await moved.json()).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({ title: "Study-only task", priority: "high" }),
+        expect.objectContaining({
+          title: "Later study task",
+          priority: "high",
+        }),
+      ]),
+    );
     expect(pageErrors).toEqual([]);
   } finally {
     // Account deletion is intentionally not a product feature. Only remove this test's exact emails.

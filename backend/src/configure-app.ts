@@ -8,7 +8,7 @@ export function configureApp(app: INestApplication) {
     origin: app.get(ConfigService).getOrThrow<string[]>('CORS_ORIGINS'),
   });
   app.use(
-    ['/auth', '/tasks'],
+    ['/auth', '/tasks', '/workspaces'],
     (_req: Request, res: Response, next: NextFunction) => {
       res.setHeader('Cache-Control', 'no-store');
       next();

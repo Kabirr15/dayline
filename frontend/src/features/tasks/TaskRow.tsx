@@ -1,6 +1,6 @@
 import { Check, Pencil, Trash2 } from "lucide-react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { tasksApi, type Task } from "./api";
+import { tasksApi, taskListKey, priorityLabels, type Task } from "./api";
 export function TaskRow({
   task,
   edit,
@@ -13,13 +13,14 @@ export function TaskRow({
   notify: (message: string) => void;
 }) {
   const client = useQueryClient();
+  const queryKey = taskListKey(task.workspaceId);
   const mutation = useMutation({
     mutationFn: () => tasksApi.update(task.id, { completed: !task.completed }),
     onSuccess: (updated) => {
-      client.setQueryData<Task[]>(["tasks"], (old) =>
+      client.setQueryData<Task[]>(queryKey, (old) =>
         old?.map((item) => (item.id === task.id ? updated : item)),
       );
-      void client.invalidateQueries({ queryKey: ["tasks"] });
+      void client.invalidateQueries({ queryKey });
       notify(
         updated.completed
           ? "One more thing, done."
@@ -43,6 +44,11 @@ export function TaskRow({
           {task.title}
         </button>
         <span className="task-meta">
+          <span className={"task-priority priority-" + task.priority}>
+            <i className="priority-dot" aria-hidden="true" />
+            {priorityLabels[task.priority]}
+          </span>
+          <span aria-hidden="true">·</span>
           {task.completed ? "Completed" : "Active"}
           <span>·</span>Added{" "}
           {new Date(task.createdAt).toLocaleDateString(undefined, {
