@@ -7,14 +7,13 @@ Dayline is a task manager built with React, NestJS, and PostgreSQL. It started a
 - Create, edit, complete, and delete tasks. Search and sort your list, or filter it by completion status.
 - Sign in to a private account, set a nickname, and choose a light, dark, or system theme.
 - Use Dayline on desktop or mobile. The sign-in and registration pages share the same design, with [React Bits](https://reactbits.dev/) effects on the wordmark and desktop background and a static fallback for reduced motion.
-
-## In local development
-
 - Create and switch between private workspaces for things like study and content. Deleting a workspace moves its tasks to Personal.
 - Set High, Medium, or Low priority when creating or editing tasks. The list ranks higher priorities first by default.
 - See the task list sooner with a compact overview of totals and completion.
 
-Planned features include **Zen**, a fullscreen focus timer with a pond background, and a separate AI chat for task and study help that will let you connect your own API key. Dayline currently runs locally.
+- **Zen focus mode.** Preview the pond, choose a duration, and enter fullscreen. Pause or resume the countdown while the pond keeps moving. A completion message appears when time is up.
+
+Dayline currently runs locally. Task-linked focus sessions and optional AI help are ideas for future updates.
 
 ## Run locally
 

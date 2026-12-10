@@ -42,7 +42,7 @@ test("real NestJS registration, CRUD, ownership, duplicate email and logout", as
     await page.getByRole("textbox", { name: "Nickname" }).fill("Kabir Test");
     await page.getByRole("button", { name: "Save nickname" }).click();
     await expect(page.getByRole("status")).toHaveText("Nickname saved.");
-    await page.getByRole("link", { name: "Overview" }).click();
+    await page.getByRole("link", { name: "Tasks" }).click();
     await expect(
       page.getByRole("heading", { name: "Hello, Kabir Test." }),
     ).toBeVisible();
@@ -142,7 +142,7 @@ test("real NestJS registration, CRUD, ownership, duplicate email and logout", as
     expect(
       Math.abs(outer.y + outer.height / 2 - inner.y - inner.height / 2),
     ).toBeLessThan(1);
-    await page.getByRole("link", { name: "Overview", exact: true }).click();
+    await page.getByRole("link", { name: "Tasks", exact: true }).click();
     const profile = await request.get("http://localhost:3000/auth/me", {
       headers,
     });
@@ -287,7 +287,7 @@ test("real NestJS registration, CRUD, ownership, duplicate email and logout", as
         await request.get("http://localhost:3000/auth/me", { headers })
       ).json(),
     ).toMatchObject({ nickname: null });
-    await page.getByRole("link", { name: "Overview", exact: true }).click();
+    await page.getByRole("link", { name: "Tasks", exact: true }).click();
     await workspacePicker.selectOption(studyId);
     const high = page
       .locator(".task-row")

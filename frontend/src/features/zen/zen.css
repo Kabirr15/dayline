@@ -1,0 +1,47 @@
+.zen-entry {
+  display: grid;
+  align-content: end;
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  min-height: min(66svh, 42rem);
+  padding: clamp(1.4rem, 5vw, 5rem);
+  border-radius: 1rem;
+  color: #fff9e7;
+  background: #123833 url("/zen/pond.webp") center 54% / cover;
+}
+.zen-intro h1 { margin: 0; font: italic clamp(4rem, 9vw, 8rem)/1 Georgia, serif; letter-spacing: -.06em; }
+.zen-intro p { margin: .7rem 0 2rem; color: inherit; }
+.zen-intro label { display: block; font-size: .85rem; margin-bottom: .5rem; }
+.zen-start { display: flex; flex-wrap: wrap; align-items: stretch; gap: .6rem; }
+.zen-start input { width: 5.5rem; padding: .65rem; border-radius: .45rem; border: 1px solid #cad2bc; background: #f9f8ed; color: #193129; font-size: 1rem; }
+.zen-entry::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: linear-gradient(65deg, #08231ff5, #123833ab 48%, #13342a18);
+}
+.zen-entry video { object-position: center 54%; }
+dialog.zen-dialog {
+  inset: 0; margin: 0; padding: 0; width: 100%; height: 100%; max-width: none; max-height: none;
+  border: 0; border-radius: 0; overflow: hidden; background: #163834;
+}
+.zen-scene {
+  position: relative; isolation: isolate; display: grid; place-items: center; width: 100%; height: 100%;
+  color: #fff9e5; background: #163834 url("/zen/pond.webp") center / cover;
+}
+.zen-entry video, .zen-scene video, .zen-scene::after { position: absolute; inset: 0; width: 100%; height: 100%; z-index: -2; object-fit: cover; }
+.zen-scene::after { content: ""; z-index: -1; background: radial-gradient(ellipse at center, #09232055, transparent 62%); }
+.zen-clock {
+  color: white;
+  font: italic clamp(4.75rem, 12vw, 11rem)/1 Georgia, serif;
+  font-variant-numeric: lining-nums tabular-nums;
+  letter-spacing: -.045em;
+  white-space: nowrap;
+}
+.zen-controls { position: absolute; top: max(1rem, env(safe-area-inset-top)); right: max(1rem, env(safe-area-inset-right)); display: flex; }
+.zen-controls button { display: grid; place-content: center; color: inherit; background: transparent; border: 0; width: 44px; height: 44px; filter: drop-shadow(0 1px 2px #102b29); }
+.zen-controls svg { width: 18px; height: 18px; }
+.zen-finished { position: absolute; top: calc(50% + clamp(2.75rem, 6vw, 6rem)); color: inherit; text-shadow: 0 2px 4px #102b29; }
+@media (max-width: 700px) { .sidebar nav { justify-content: flex-start; gap: 1rem; } }

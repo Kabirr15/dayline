@@ -1,3 +1,4 @@
+import { ZenPage } from "../features/zen/ZenPage";
 import { Navigate, Route, Routes, Link } from "react-router-dom";
 import { AuthPage } from "../features/auth/AuthPage";
 import { TasksPage } from "../features/tasks/TasksPage";
@@ -25,6 +26,7 @@ export function App() {
           path="completed"
           element={<TasksPage key="completed" view="completed" />}
         />
+        <Route path="zen" element={<ZenPage />} />
         <Route path="settings" element={<SettingsPage />} />
       </Route>
       <Route

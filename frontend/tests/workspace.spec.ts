@@ -172,7 +172,7 @@ test("errors, session expiry, keyboard dialog and responsive layouts", async ({
   ).toBeFocused();
   await page.getByRole("link", { name: "Settings" }).click();
   await page.getByRole("button", { name: "Dark", exact: true }).click();
-  await page.getByRole("link", { name: "Overview" }).click();
+  await page.getByRole("link", { name: "Tasks" }).click();
   await page.screenshot({
     path: "test-results/overview-dark-390.png",
     fullPage: true,
@@ -180,7 +180,7 @@ test("errors, session expiry, keyboard dialog and responsive layouts", async ({
   await page.route(taskList, (route) => route.abort());
   await page.getByRole("link", { name: "Settings" }).click();
   await page.waitForTimeout(100);
-  await page.getByRole("link", { name: "All tasks" }).click();
+  await page.getByRole("link", { name: "Tasks" }).click();
   // Reload discards the in-memory session by design.
   await page.reload();
   await expect(page).toHaveURL(/login/);
@@ -251,4 +251,40 @@ test("task loading failure retries, failed writes preserve data, and 401 signs o
     .click();
   await expect(page).toHaveURL(/login/);
   await expect(page.getByRole("status")).toContainText("session has expired");
+});
+
+test("Zen runs a custom fullscreen countdown and returns to the workspace", async ({ page }) => {
+  await mockApi(page);
+  await login(page);
+  await page.getByRole("link", { name: "Zen" }).click();
+  await expect.poll(() => page.locator(".zen-entry video").evaluate(v => (v as HTMLVideoElement).currentTime)).toBeGreaterThan(0);
+  const duration = page.getByLabel("Focus duration in minutes");
+  await duration.fill("0");
+  await page.getByRole("button", { name: "Enter Zen" }).click();
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+  await duration.fill("1");
+  await page.clock.install();
+  await page.getByRole("button", { name: "Enter Zen" }).click();
+  await expect(page.getByRole("timer")).toHaveAccessibleName("01:00");
+  await expect.poll(() => page.evaluate(() => !!document.fullscreenElement)).toBe(true);
+  await expect.poll(() => page.locator("video").evaluate(v => (v as HTMLVideoElement).currentTime)).toBeGreaterThan(0);
+  await page.screenshot({ path: "test-results/zen-pond.png" });
+  await page.getByRole("button", { name: "Pause timer" }).click();
+  const paused = await page.getByRole("timer").getAttribute("aria-label");
+  await page.clock.fastForward(60000);
+  await expect(page.getByRole("timer")).toHaveAccessibleName(paused!);
+  expect(await page.locator("video").evaluate(v => (v as HTMLVideoElement).paused)).toBe(false);
+  await page.getByRole("button", { name: "Resume timer" }).click();
+  await page.clock.fastForward(60000);
+  await expect(page.getByRole("timer")).toHaveAccessibleName("00:00");
+  await expect(page.getByRole("status")).toHaveText("Session complete");
+  await page.getByRole("button", { name: "Leave Zen" }).click();
+  await expect(page.getByRole("button", { name: "Enter Zen" })).toBeFocused();
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.evaluate(() => Object.defineProperty(Element.prototype, "requestFullscreen", { value: undefined }));
+  await page.getByRole("button", { name: "Enter Zen" }).click();
+  await expect(page.getByRole("dialog").getByRole("button", { name: "Play pond animation" })).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(page.getByRole("dialog")).toHaveCount(0);
 });

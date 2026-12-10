@@ -1,10 +1,8 @@
 import { useState } from "react";
 import { NavLink, Outlet, useLocation } from "react-router-dom";
 import {
-  LayoutDashboard,
+  Waves,
   ListTodo,
-  Circle,
-  CircleCheck,
   Settings,
   LogOut,
   ArrowUpRight,
@@ -39,10 +37,8 @@ export function Layout() {
     workspaces.data?.find((candidate) => candidate.id === activeId) ??
     workspaces.data?.[0];
   const items = [
-    { path: "/", label: "Overview", icon: LayoutDashboard },
-    { path: "/tasks", label: "All tasks", icon: ListTodo },
-    { path: "/active", label: "Active tasks", icon: Circle },
-    { path: "/completed", label: "Completed", icon: CircleCheck },
+    { path: "/", label: "Tasks", icon: ListTodo },
+    { path: "/zen", label: "Zen", icon: Waves },
   ];
   const name = profile.data?.nickname ?? "Your workspace";
   return (
@@ -98,7 +94,7 @@ export function Layout() {
             <span className="breadcrumb">/</span>{" "}
             <strong>
               {location.pathname === "/"
-                ? "Overview"
+                ? "Tasks"
                 : location.pathname === "/tasks"
                   ? "All tasks"
                   : location.pathname
