@@ -65,6 +65,27 @@ test("real NestJS registration, CRUD, ownership, duplicate email and logout", as
       .click();
     await page.getByLabel("Task title").fill("Explain real persistence");
     await page.getByRole("button", { name: "Save changes" }).click();
+    await page.getByRole("link", { name: "Lock in: Explain real persistence" }).click();
+    await page.getByRole("button", { name: "Enter Zen" }).click();
+    await page.clock.install();
+    await page.clock.fastForward(60000);
+    await page.getByRole("button", { name: "Leave Zen" }).click();
+    await page.getByLabel("Next step", { exact: true }).fill("Trace the save call");
+    await page.getByRole("button", { name: "Save checkpoint" }).click();
+    await expect(page.getByRole("link", { name: "Resume in Zen: Explain real persistence" })).toBeVisible();
+    await page.getByRole("button", { name: "Log out" }).click();
+    await signInFromForm();
+    await expect(page.getByText("Trace the save call", { exact: false })).toBeVisible();
+    await page.getByRole("link", { name: "Zen", exact: true }).click();
+    const savedTaskOption = page.getByRole("option", { name: /^Explain real persistence/ });
+    const savedTaskId = await savedTaskOption.getAttribute("value");
+    await page.getByRole("combobox", { name: "Task", exact: true }).selectOption(savedTaskId!);
+    await expect(page.getByText(/^2[34]:\d{2} remaining$/)).toBeVisible();
+    await page.getByRole("button", { name: "Resume in Zen", exact: true }).click();
+    await expect(page.getByRole("timer")).toHaveAccessibleName(/^2[34]:\d{2}$/);
+    await page.getByRole("button", { name: "Leave Zen" }).click();
+    await page.getByRole("button", { name: "Leave without saving" }).click();
+    await page.getByRole("link", { name: "Tasks", exact: true }).click();
     await page
       .getByRole("button", {
         name: "Complete: Explain real persistence",
@@ -87,12 +108,32 @@ test("real NestJS registration, CRUD, ownership, duplicate email and logout", as
     const tasks = await all.json();
     expect(tasks).toHaveLength(1);
     expect(tasks[0].completed).toBe(true);
+    expect(tasks[0].focusRemainingMs).toBeNull();
+    const checkpointUrl = `http://localhost:3000/tasks/${tasks[0].id}/focus-checkpoints`;
+    const history = await request.get(checkpointUrl, { headers });
+    expect(history.status()).toBe(200);
+    const checkpoints = await history.json();
+    expect(checkpoints).toHaveLength(1);
+    expect(checkpoints[0]).toMatchObject({ note: "Trace the save call", completed: false });
+    expect(checkpoints[0].remainingMs).toBeGreaterThan(0);
+    const repeat = await request.post(checkpointUrl, {
+      headers,
+      data: {
+        attemptId: checkpoints[0].attemptId,
+        note: "Trace the save call",
+        completed: false,
+        remainingMs: checkpoints[0].remainingMs,
+      },
+    });
+    expect(repeat.status()).toBe(201);
+    expect(await (await request.get(checkpointUrl, { headers })).json()).toHaveLength(1);
+
     const stored = await client.query(
-      "SELECT title, completed FROM tasks WHERE id = $1",
+      'SELECT title, completed, "nextStep" FROM tasks WHERE id = $1',
       [tasks[0].id],
     );
     expect(stored.rows).toEqual([
-      { title: "Explain real persistence", completed: true },
+      { title: "Explain real persistence", completed: true, nextStep: "Trace the save call" },
     ]);
     const workspacePicker = page.getByRole("combobox", { name: "Workspace" });
     const personalId = await workspacePicker.inputValue();
@@ -129,7 +170,7 @@ test("real NestJS registration, CRUD, ownership, duplicate email and logout", as
       page.getByRole("button", { name: "Study-only task", exact: true }),
     ).toBeVisible();
     await workspacePicker.selectOption(personalId);
-    await page.getByRole("link", { name: "Completed", exact: true }).click();
+    await page.getByRole("button", { name: "Completed", exact: true }).click();
     const completedControl = page.getByRole("button", {
       name: "Mark active: Explain real persistence",
     });
@@ -142,7 +183,7 @@ test("real NestJS registration, CRUD, ownership, duplicate email and logout", as
     expect(
       Math.abs(outer.y + outer.height / 2 - inner.y - inner.height / 2),
     ).toBeLessThan(1);
-    await page.getByRole("link", { name: "Tasks", exact: true }).click();
+    await page.getByRole("button", { name: "All tasks", exact: true }).click();
     const profile = await request.get("http://localhost:3000/auth/me", {
       headers,
     });
@@ -192,6 +233,11 @@ test("real NestJS registration, CRUD, ownership, duplicate email and logout", as
     const otherHeaders = {
       Authorization: `Bearer ${(await otherLogin.json()).accessToken}`,
     };
+    expect((await request.get(checkpointUrl, { headers: otherHeaders })).status()).toBe(404);
+    expect((await request.post(checkpointUrl, {
+      headers: otherHeaders,
+      data: { attemptId: checkpoints[0].attemptId, remainingMs: 0, completed: false },
+    })).status()).toBe(404);
     const foreignWorkspaceTasks = `http://localhost:3000/tasks?workspaceId=${studyId}`;
     const studyWorkspaceUrl = `http://localhost:3000/workspaces/${studyId}`;
     expect(
@@ -227,6 +273,12 @@ test("real NestJS registration, CRUD, ownership, duplicate email and logout", as
         })
       ).status(),
     ).toBe(409);
+    expect(
+      (await request.patch(`http://localhost:3000/tasks/${tasks[0].id}`, {
+        headers: otherHeaders,
+        data: { nextStep: "Cross-account write" },
+      })).status(),
+    ).toBe(404);
     for (const method of ["get", "patch", "delete"] as const)
       expect(
         (

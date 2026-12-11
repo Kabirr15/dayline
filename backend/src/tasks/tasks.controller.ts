@@ -24,6 +24,7 @@ import { JwtAuthGuard, CurrentUser } from '../auth/guards/jwt-auth.guard';
 import type { User } from '../users/user.entity';
 import { CreateTaskDto } from './dto/create-task.dto';
 import { UpdateTaskDto } from './dto/update-task.dto';
+import { SaveFocusCheckpointDto } from './dto/save-focus-checkpoint.dto';
 import { TaskIdPipe } from './task-id.pipe';
 import { TasksService } from './tasks.service';
 import { Task } from './entities/task.entity';
@@ -65,6 +66,21 @@ export class TasksController {
     workspaceId?: number,
   ) {
     return this.tasks.create(user.id, body, workspaceId);
+  }
+
+  @Get(':id/focus-checkpoints')
+  focusHistory(@CurrentUser() user: User, @Param('id', TaskIdPipe) id: number) {
+    return this.tasks.focusHistory(user.id, id);
+  }
+
+  @Post(':id/focus-checkpoints')
+  @ApiCreatedResponse({ type: Task })
+  saveFocusCheckpoint(
+    @CurrentUser() user: User,
+    @Param('id', TaskIdPipe) id: number,
+    @Body() body: SaveFocusCheckpointDto,
+  ) {
+    return this.tasks.saveFocusCheckpoint(user.id, id, body);
   }
 
   @Patch(':id')

@@ -2,7 +2,7 @@
 
 Dayline is a task manager built with React, NestJS, and PostgreSQL. It started as a full-stack learning project and is growing into a focused workspace for planning and doing your work.
 
-## In this repository
+## Features
 
 - Create, edit, complete, and delete tasks. Search and sort your list, or filter it by completion status.
 - Sign in to a private account, set a nickname, and choose a light, dark, or system theme.
@@ -10,14 +10,14 @@ Dayline is a task manager built with React, NestJS, and PostgreSQL. It started a
 - Create and switch between private workspaces for things like study and content. Deleting a workspace moves its tasks to Personal.
 - Set High, Medium, or Low priority when creating or editing tasks. The list ranks higher priorities first by default.
 - See the task list sooner with a compact overview of totals and completion.
-
 - **Zen focus mode.** Preview the pond, choose a duration, and enter fullscreen. Pause or resume the countdown while the pond keeps moving. A completion message appears when time is up.
+- **Resume in Zen.** Start from an active task or choose one on the Zen page. Save a checkpoint with the remaining time and an optional next step. Resume from the saved countdown, choose a fresh duration, or open **Checkpoints** to read your focus history from oldest to newest.
 
-Dayline currently runs locally. Task-linked focus sessions and optional AI help are ideas for future updates.
+Dayline currently runs locally.
 
 ## Run locally
 
-Use Node 24 and a local PostgreSQL instance. Create a development database and configure `DATABASE_URL` and `JWT_SECRET` in `backend/.env` using `backend/.env.example` as a template. Keep those values on the server. The frontend defaults to `http://localhost:3000`.
+Use Node 24.9 or later in the 24.x series and a local PostgreSQL instance. Create a development database and configure `DATABASE_URL` and `JWT_SECRET` in `backend/.env` using `backend/.env.example` as a template. Keep those values on the server. The frontend calls the API at `http://localhost:3000` by default. Apply migrations before starting the API after pulling an update.
 
 Start the API in one PowerShell terminal.
 
@@ -40,7 +40,7 @@ Open [Dayline](http://localhost:5173) or the [Swagger API](http://localhost:3000
 
 ## How it works
 
-React and TanStack Query call the NestJS REST API. Authentication uses JWTs, and the backend checks ownership for every task operation. TypeORM maps requests to SQL, `pg` sends the SQL to PostgreSQL, and migrations manage the database schema. Passwords are hashed with scrypt. The browser holds the access token in memory, so refreshing requires signing in again.
+React and TanStack Query call the NestJS REST API. Authentication uses JWTs, and the backend checks ownership for every task operation. TypeORM maps requests to SQL, `pg` sends the SQL to PostgreSQL, and migrations manage the database schema. Saving a Zen checkpoint updates the task’s resume state and inserts a history entry in one transaction. Passwords are hashed with scrypt. The browser holds the access token in memory, so refreshing requires signing in again.
 
 | Guide | What it covers |
 | --- | --- |

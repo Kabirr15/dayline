@@ -11,6 +11,8 @@ export const priorityLabels: Record<TaskPriority, string> = {
 export interface Task {
   id: number;
   title: string;
+  nextStep: string | null;
+  focusRemainingMs: number | null;
   completed: boolean;
   createdAt: string;
   updatedAt: string;
@@ -30,6 +32,22 @@ export type TaskInput = {
 };
 export const taskListKey = (workspaceId: number) =>
   ["tasks", workspaceId] as const;
+export type TaskChanges = Partial<TaskInput> & { nextStep?: string };
+export type FocusCheckpointInput = {
+  attemptId: string;
+  remainingMs: number;
+  completed: boolean;
+  note?: string;
+};
+export type FocusCheckpoint = {
+  id: number;
+  remainingMs: number;
+  completed: boolean;
+  note: string | null;
+  createdAt: string;
+};
+export const focusHistoryKey = (taskId: number) =>
+  ["focus-checkpoints", taskId] as const;
 const workspaceTasksPath = (workspaceId: number) =>
   `/tasks?workspaceId=${workspaceId}`;
 export const tasksApi = {
@@ -42,9 +60,16 @@ export const tasksApi = {
       method: "POST",
       body: JSON.stringify(input),
     }),
-  update: (id: number, input: Partial<TaskInput>) =>
+  update: (id: number, input: TaskChanges) =>
     request<Task>(`/tasks/${id}`, {
       method: "PATCH",
+      body: JSON.stringify(input),
+    }),
+  focusHistory: (id: number, signal?: AbortSignal) =>
+    request<FocusCheckpoint[]>(`/tasks/${id}/focus-checkpoints`, { signal }),
+  saveFocusCheckpoint: (id: number, input: FocusCheckpointInput) =>
+    request<Task>(`/tasks/${id}/focus-checkpoints`, {
+      method: "POST",
       body: JSON.stringify(input),
     }),
   remove: (id: number) => request<Task>(`/tasks/${id}`, { method: "DELETE" }),

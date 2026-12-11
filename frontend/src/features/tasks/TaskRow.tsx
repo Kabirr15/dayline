@@ -1,6 +1,10 @@
-import { Check, Pencil, Trash2 } from "lucide-react";
+import { useState } from "react";
+import { Check, History, Pencil, Trash2, Waves } from "lucide-react";
+import { Link } from "react-router-dom";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { tasksApi, taskListKey, priorityLabels, type Task } from "./api";
+import { FocusTimeline } from "./FocusTimeline";
+import { formatFocusTime } from "./focus-time";
 export function TaskRow({
   task,
   edit,
@@ -12,6 +16,8 @@ export function TaskRow({
   remove: () => void;
   notify: (message: string) => void;
 }) {
+  const zenLabel = task.focusRemainingMs ? "Resume in Zen" : "Lock in";
+  const [showCheckpoints, setShowCheckpoints] = useState(false);
   const client = useQueryClient();
   const queryKey = taskListKey(task.workspaceId);
   const mutation = useMutation({
@@ -56,6 +62,26 @@ export function TaskRow({
             day: "numeric",
           })}
         </span>
+        {!task.completed && task.nextStep && (
+          <p className="task-next-step"><strong>Next step</strong> {task.nextStep}</p>
+        )}
+        <div className="task-focus-meta">
+          {!task.completed && !!task.focusRemainingMs && (
+            <span className="checkpoint-time">{formatFocusTime(task.focusRemainingMs)} left</span>
+          )}
+          <button
+            type="button"
+            className="task-checkpoint-button"
+            aria-haspopup="dialog"
+            onClick={() => setShowCheckpoints(true)}
+          >
+            <History size={14} aria-hidden="true" />
+            Checkpoints
+          </button>
+        </div>
+        {showCheckpoints && (
+          <FocusTimeline task={task} close={() => setShowCheckpoints(false)} />
+        )}
         {mutation.error && (
           <p role="alert" className="field-error">
             {mutation.error.message}
@@ -63,6 +89,16 @@ export function TaskRow({
         )}
       </div>
       <div className="row-actions">
+        {!task.completed && (
+          <Link
+            className="task-zen-link"
+            to={`/zen?task=${task.id}`}
+            aria-label={`${zenLabel}: ${task.title}`}
+          >
+            <Waves size={16} />
+            <span>{zenLabel}</span>
+          </Link>
+        )}
         <button
           className="icon-button"
           aria-label={`Edit: ${task.title}`}

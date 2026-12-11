@@ -45,3 +45,129 @@ dialog.zen-dialog {
 .zen-controls svg { width: 18px; height: 18px; }
 .zen-finished { position: absolute; top: calc(50% + clamp(2.75rem, 6vw, 6rem)); color: inherit; text-shadow: 0 2px 4px #102b29; }
 @media (max-width: 700px) { .sidebar nav { justify-content: flex-start; gap: 1rem; } }
+
+.zen-intro form {
+  max-width: 24rem;
+}
+.zen-task-picker {
+  position: relative;
+  margin-bottom: .95rem;
+}
+.zen-task-picker svg {
+  position: absolute;
+  top: 50%;
+  right: 1rem;
+  transform: translateY(-50%);
+  pointer-events: none;
+  color: #cadbcf;
+}
+.zen-task-select {
+  width: 100%;
+  appearance: none;
+  padding: .7rem 2.65rem .7rem .85rem;
+  border: 1px solid #9caf9f;
+  border-radius: .45rem;
+  background: #152e27;
+  color: #fff9e7;
+  font: inherit;
+  text-overflow: ellipsis;
+}
+.zen-intro .zen-saved-time {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: .25rem 1rem;
+  margin: 0 0 .65rem;
+  font-size: .9rem;
+  font-variant-numeric: tabular-nums;
+}
+.zen-saved-time button,
+.zen-task-message button {
+  padding: .35rem 0;
+  color: #d2e5d7;
+  background: transparent;
+  border: 0;
+  text-decoration: underline;
+  text-underline-offset: .2em;
+}
+.zen-intro .zen-next-step,
+.zen-intro .zen-task-message {
+  margin: 0 0 1rem;
+  font-size: .9rem;
+  overflow-wrap: anywhere;
+}
+.zen-next-step strong {
+  display: block;
+  margin-bottom: .2rem;
+  color: #cadbcf;
+}
+.zen-session-task {
+  max-width: min(36rem, 84%);
+  margin-inline: auto;
+  text-align: center;
+  overflow-wrap: anywhere;
+}
+.zen-wrap {
+  width: min(35rem, calc(100% - 2rem));
+  max-height: calc(100% - 5rem);
+  overflow: auto;
+  padding: clamp(1.15rem, 4vw, 2.4rem);
+  border: 1px solid #9caf9f66;
+  border-radius: 1.1rem;
+  background: #112b25f2;
+  color: #fff9e7;
+}
+.zen-wrap h2 {
+  margin: 0;
+  font: italic clamp(1.8rem, 5vw, 2.8rem)/1.14 Georgia, serif;
+}
+.zen-wrap-task {
+  margin: .6rem 0 1.35rem;
+  color: #cadbcf;
+  overflow-wrap: anywhere;
+}
+.zen-wrap label {
+  display: block;
+  margin-bottom: .4rem;
+  font-weight: 600;
+}
+.zen-wrap textarea {
+  display: block;
+  width: 100%;
+  padding: .75rem;
+  resize: vertical;
+  border: 1px solid #9caf9f;
+  border-radius: .5rem;
+  background: #0d211c;
+  color: inherit;
+  font: inherit;
+}
+.zen-wrap textarea::placeholder {
+  color: #aec1b3;
+}
+.zen-wrap [role="alert"] {
+  color: #ffc1ad;
+}
+.zen-wrap-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: .4rem .8rem;
+  align-items: center;
+  margin-top: 1rem;
+}
+.zen-wrap-actions .primary {
+  background: #c8e3c3;
+  color: #152e27;
+}
+.zen-wrap-actions .primary:disabled {
+  opacity: .55;
+}
+.zen-wrap-secondary {
+  min-height: 40px;
+  border: 0;
+  padding: .4rem;
+  background: transparent;
+  color: #e0eee1;
+  text-decoration: underline;
+  text-underline-offset: .2em;
+}

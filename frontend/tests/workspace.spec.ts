@@ -1,3 +1,4 @@
+import type { FocusCheckpoint, FocusCheckpointInput } from "../src/features/tasks/api";
 import { test, expect, type Page } from "@playwright/test";
 const user = {
   id: 1,
@@ -19,12 +20,15 @@ async function mockApi(page: Page) {
     id: index + 1,
     title,
     completed: index > 2,
+    nextStep: null,
+    focusRemainingMs: null,
     ownerId: 1,
     workspaceId: 1,
     priority: "medium",
     createdAt: "2026-12-08T08:00:00Z",
     updatedAt: "2026-12-08T08:00:00Z",
   }));
+  const checkpoints = new Map<number, FocusCheckpoint[]>();
   await page.route("http://localhost:3000/**", async (route) => {
     const request = route.request();
     const path = new URL(request.url()).pathname;
@@ -52,6 +56,26 @@ async function mockApi(page: Page) {
         ...request.postDataJSON(),
       };
       tasks.push(task);
+      return reply(task, 201);
+    }
+    const focusPath = /^\/tasks\/(\d+)\/focus-checkpoints$/.exec(path);
+    if (focusPath) {
+      const id = Number(focusPath[1]);
+      const task = tasks.find((item) => item.id === id);
+      if (!task) return reply({}, 404);
+      const history = checkpoints.get(id) ?? [];
+      if (method === "GET") return reply(history);
+      const input = request.postDataJSON() as FocusCheckpointInput;
+      history.unshift({
+        ...input, id: history.length + 1, note: input.note ?? null,
+        createdAt: new Date().toISOString(),
+      });
+      checkpoints.set(id, history);
+      Object.assign(task, {
+        nextStep: input.note ?? task.nextStep,
+        completed: input.completed,
+        focusRemainingMs: input.completed ? null : input.remainingMs || null,
+      });
       return reply(task, 201);
     }
     const id = Number(path.split("/").pop());
@@ -287,4 +311,85 @@ test("Zen runs a custom fullscreen countdown and returns to the workspace", asyn
   await expect(page.getByRole("dialog").getByRole("button", { name: "Play pond animation" })).toBeVisible();
   await page.keyboard.press("Escape");
   await expect(page.getByRole("dialog")).toHaveCount(0);
+});
+
+test("task-linked Zen offers a next step when the timer ends", async ({ page }) => {
+  await mockApi(page);
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await login(page);
+  await page.getByRole("link", { name: "Zen", exact: true }).click();
+  await page.getByRole("combobox", { name: "Task", exact: true }).selectOption("1");
+  await page.getByLabel("Focus duration in minutes").fill("1");
+  await page.clock.install();
+  await page.getByRole("button", { name: "Enter Zen" }).click();
+  await page.clock.fastForward(60000);
+  const nextStep = page.getByLabel("Next step", { exact: true });
+  await nextStep.fill("  ");
+  await expect(page.getByRole("button", { name: "Save checkpoint" })).toBeEnabled();
+  await nextStep.fill("Check the API response");
+  await page.screenshot({ path: "test-results/resume-in-zen.png" });
+  await page.getByRole("button", { name: "Save checkpoint" }).click();
+  await page.getByRole("link", { name: "Lock in: Review the API integration" }).click();
+  await expect(page.getByText("Check the API response", { exact: false })).toBeVisible();
+  await page.getByRole("button", { name: "Start new timer" }).click();
+  await page.getByRole("button", { name: "Leave Zen" }).click();
+  await page.getByRole("button", { name: "Mark task done" }).click();
+  await expect(page.getByRole("button", { name: "Mark active: Review the API integration" })).toBeVisible();
+});
+
+test("Zen keeps the leftover time and both notes across checkpoints", async ({ page }) => {
+  await mockApi(page);
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await login(page);
+  await page.clock.install();
+  await page.getByRole("link", { name: "Lock in: Review the API integration" }).click();
+  await page.getByLabel("Focus duration in minutes").fill("25");
+  await page.getByRole("button", { name: "Enter Zen" }).click();
+  await page.clock.fastForward(60000);
+  await page.getByRole("button", { name: "Pause timer" }).click();
+  await page.clock.fastForward(5 * 60000);
+  await page.getByRole("button", { name: "Leave Zen" }).click();
+  await page.getByLabel("Next step", { exact: true }).fill("Learn modules");
+  await page.getByRole("button", { name: "Save checkpoint" }).click();
+
+  await page.getByRole("link", { name: "Resume in Zen: Review the API integration" }).click();
+  await expect(page.getByText(/^2[34]:\d{2} remaining$/)).toBeVisible();
+  await page.getByRole("button", { name: "Reset timer" }).click();
+  await expect(page.getByLabel("Focus duration in minutes")).toBeVisible();
+  await page.getByRole("button", { name: "Keep saved timer" }).click();
+  await page.getByRole("button", { name: "Resume in Zen", exact: true }).click();
+  await expect(page.getByRole("timer")).toHaveAccessibleName(/^2[34]:\d{2}$/);
+  await page.getByRole("button", { name: "Leave Zen" }).click();
+  await page.getByLabel("Next step", { exact: true }).fill("Explore the frontend workflow");
+  await page.getByRole("button", { name: "Save checkpoint" }).click();
+
+  await page.getByRole("link", { name: "Zen", exact: true }).click();
+  await page.getByRole("combobox", { name: "Task", exact: true }).selectOption("1");
+  await expect(page.getByText(/^2[34]:\d{2} remaining$/)).toBeVisible();
+  await page.getByRole("button", { name: "Resume in Zen", exact: true }).click();
+  await expect(page.getByRole("timer")).toHaveAccessibleName(/^2[34]:\d{2}$/);
+  await page.getByRole("button", { name: "Leave Zen" }).click();
+  await page.getByRole("button", { name: "Leave without saving" }).click();
+  await page.getByRole("link", { name: "Tasks", exact: true }).click();
+
+  const task = page.locator(".task-row").filter({ hasText: "Review the API integration" });
+  const openCheckpoints = task.getByRole("button", { name: "Checkpoints" });
+  const rowHeight = (await task.boundingBox())?.height;
+  await openCheckpoints.click();
+  const dialog = page.getByRole("dialog", { name: "Checkpoints" });
+  const entries = dialog.getByRole("list", { name: "Checkpoint history" }).getByRole("listitem");
+  await expect(entries).toHaveCount(2);
+  await expect(entries.first()).toContainText("Learn modules");
+  await expect(entries.last()).toContainText("Explore the frontend workflow");
+  expect((await task.boundingBox())?.height).toBe(rowHeight);
+  await page.screenshot({ path: "test-results/checkpoints-desktop.png" });
+
+  await page.setViewportSize({ width: 390, height: 740 });
+  const mobileDialog = (await dialog.boundingBox())!;
+  expect(mobileDialog.x).toBeGreaterThan(0);
+  expect(mobileDialog.x + mobileDialog.width).toBeLessThan(390);
+  await page.screenshot({ path: "test-results/checkpoints-mobile.png" });
+  await page.keyboard.press("Escape");
+  await expect(dialog).not.toBeVisible();
+  await expect(openCheckpoints).toBeFocused();
 });

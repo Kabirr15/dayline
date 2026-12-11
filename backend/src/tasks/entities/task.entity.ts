@@ -25,6 +25,14 @@ export class Task {
   @Column({ type: 'varchar', length: 6, default: 'medium' })
   priority!: TaskPriority;
 
+  @ApiProperty({ type: String, nullable: true, maxLength: 240 })
+  @Column({ type: 'varchar', length: 240, nullable: true })
+  nextStep!: string | null;
+
+  @ApiProperty({ type: Number, nullable: true })
+  @Column({ type: 'integer', nullable: true })
+  focusRemainingMs!: number | null;
+
   @ApiProperty()
   @Column({ default: false })
   completed!: boolean;
