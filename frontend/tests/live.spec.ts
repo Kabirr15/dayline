@@ -1,3 +1,4 @@
+import { createHash } from "node:crypto";
 import { test, expect } from "@playwright/test";
 import { createRequire } from "node:module";
 import { readFileSync } from "node:fs";
@@ -73,7 +74,26 @@ test("real NestJS registration, CRUD, ownership, duplicate email and logout", as
     await page.getByLabel("Next step", { exact: true }).fill("Trace the save call");
     await page.getByRole("button", { name: "Save checkpoint" }).click();
     await expect(page.getByRole("link", { name: "Resume in Zen: Explain real persistence" })).toBeVisible();
+    const browserSession = (await page.context().cookies()).find((cookie) => cookie.name === "dayline-session");
+    expect(browserSession?.httpOnly).toBe(true);
+    const cookieHeader = { Cookie: `${browserSession!.name}=${browserSession!.value}` };
+    const csrfAttempt = await request.patch("http://localhost:3000/auth/me", {
+      headers: { ...cookieHeader, Origin: "http://localhost:5173" },
+      data: { nickname: "Untrusted write" },
+    });
+    expect(csrfAttempt.status()).toBe(403);
+    const wrongOrigin = await request.patch("http://localhost:3000/auth/me", {
+      headers: { ...cookieHeader, Origin: "https://untrusted.example", "X-Dayline-Request": "1" },
+      data: { nickname: "Untrusted write" },
+    });
+    expect(wrongOrigin.status()).toBe(403);
+    await page.reload();
+    await expect(page.getByRole("link", { name: "Resume in Zen: Explain real persistence" })).toBeVisible();
     await page.getByRole("button", { name: "Log out" }).click();
+    await expect(page).toHaveURL(/login/);
+    expect((await request.get("http://localhost:3000/auth/me", { headers: cookieHeader })).status()).toBe(401);
+    await page.reload();
+    await expect(page.getByRole("button", { name: "Sign in", exact: true })).toBeVisible();
     await signInFromForm();
     await expect(page.getByText("Trace the save call", { exact: false })).toBeVisible();
     await page.getByRole("link", { name: "Zen", exact: true }).click();
@@ -400,6 +420,15 @@ test("real NestJS registration, CRUD, ownership, duplicate email and logout", as
         }),
       ]),
     );
+    const lastSession = (await page.context().cookies()).find((cookie) => cookie.name === "dayline-session");
+    const hash = createHash("sha256").update(lastSession!.value).digest("hex");
+    const expired = await client.query(
+      'UPDATE browser_sessions SET "expiresAt" = now() WHERE "tokenHash" = $1',
+      [hash],
+    );
+    expect(expired.rowCount).toBe(1);
+    await page.reload();
+    await expect(page).toHaveURL(/login/);
     expect(pageErrors).toEqual([]);
   } finally {
     // Account deletion is intentionally not a product feature. Only remove this test's exact emails.

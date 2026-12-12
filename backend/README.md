@@ -45,7 +45,7 @@ Open http://localhost:3000/docs for Swagger or http://localhost:3000/docs-json f
 
 ## API contract
 
-JSON requests use Content-Type: application/json. For protected routes send Authorization: Bearer followed by the accessToken from login. Register returns a profile. Login issues the token. Use the token until expiration, then log in again.
+JSON requests use Content-Type: application/json. For protected routes send Authorization: Bearer followed by the accessToken from login. Register returns a profile. Scripts can use the bearer token from `POST /auth/login` until it expires. The browser uses `POST /auth/session`, then calls `GET /auth/me` to restore its signed-in state on refresh.
 
 | Method | Path | Request | Success |
 | --- | --- | --- | --- |
@@ -53,6 +53,8 @@ JSON requests use Content-Type: application/json. For protected routes send Auth
 | GET | /about | — | 200 plain text |
 | POST | /auth/register | email, password | 201 profile |
 | POST | /auth/login | email, password | 200 { accessToken } |
+| POST | /auth/session | email, password, allowed origin and browser request header | 200 profile and `HttpOnly` cookie |
+| DELETE | /auth/session | session cookie, allowed origin and browser request header | 204 |
 | GET | /auth/me | Bearer token | 200 profile |
 | PATCH | /auth/me | Bearer token and `nickname` (1–40 characters or `null`) | 200 updated profile |
 | GET | /workspaces | Bearer token | 200 workspace array, Personal first |
@@ -73,6 +75,10 @@ Validation failures return 400, including unknown fields and explicit nulls. Aut
 Each account starts with a Personal workspace. The workspace migration assigns existing tasks to their owner's Personal workspace. A workspace name is 1–48 characters and is unique per account, ignoring case. Task responses include `workspaceId`. `GET /tasks` without a workspace ID still lists all of the caller's own tasks, and `POST /tasks` without it creates a task in Personal. The API verifies workspace ownership, and PostgreSQL requires the task and workspace to share the same owner.
 
 Deleting a workspace moves its tasks to Personal in the same database transaction. Personal itself cannot be deleted. Task priority can be `high`, `medium`, or `low`. Existing tasks and new tasks without a priority default to `medium`.
+
+## Browser sessions
+
+The browser receives a random session ID that is valid for seven days. PostgreSQL stores only its hash, associated user, and expiry. Logout revokes that session. Cookie-authenticated writes require an exact allowed origin and the `X-Dayline-Request: 1` header. In production the host-only cookie is `Secure`, so serve the app over HTTPS.
 
 ## Zen checkpoints
 

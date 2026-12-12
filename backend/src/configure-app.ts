@@ -5,6 +5,7 @@ import type { NextFunction, Request, Response } from 'express';
 
 export function configureApp(app: INestApplication) {
   app.enableCors({
+    credentials: true,
     origin: app.get(ConfigService).getOrThrow<string[]>('CORS_ORIGINS'),
   });
   app.use(

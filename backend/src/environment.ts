@@ -34,7 +34,9 @@ export function validateEnvironment(env: Record<string, unknown>) {
     );
   }
   const defaultOrigins =
-    env.NODE_ENV === 'production' ? '' : 'http://localhost:5173';
+    env.NODE_ENV === 'production'
+      ? ''
+      : 'http://localhost:5173,http://127.0.0.1:5173';
   const configuredOrigins = env.CORS_ORIGINS ?? defaultOrigins;
   if (typeof configuredOrigins !== 'string')
     throw new Error('CORS_ORIGINS must be a string');

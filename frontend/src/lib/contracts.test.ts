@@ -4,7 +4,7 @@ import { selectTasks, titleSchema, type Task } from "../features/tasks/api";
 import { request, session } from "./api-client";
 afterEach(() => {
   vi.unstubAllGlobals();
-  session.set(null);
+  session.set(false);
   session.listen(() => {});
 });
 describe("API contract validation", () => {
@@ -43,19 +43,19 @@ describe("API contract validation", () => {
 });
 describe("central API client", () => {
   it("discards successful responses from a previous account", async () => {
-    session.set("old");
+    session.set(true);
     vi.stubGlobal(
       "fetch",
       vi.fn(async () => {
-        session.set("new");
+        session.set(true);
         return new Response('{"private":"old account"}');
       }),
     );
     await expect(request("/tasks")).rejects.toThrow("session changed");
   });
-  it("adds bearer credentials and expires an unauthorized session", async () => {
+  it("sends browser credentials and expires an unauthorized session", async () => {
     const expired = vi.fn();
-    session.set("private-test-token");
+    session.set(true);
     session.listen(expired);
     const fetchMock = vi
       .fn()
@@ -63,18 +63,16 @@ describe("central API client", () => {
     vi.stubGlobal("fetch", fetchMock);
     await expect(request("/tasks")).rejects.toThrow("session has expired");
     expect(expired).toHaveBeenCalledOnce();
-    expect(fetchMock.mock.calls[0][1].headers.Authorization).toBe(
-      "Bearer private-test-token",
-    );
+    expect(fetchMock.mock.calls[0][1]).toMatchObject({ credentials: "include" });
   });
   it("does not expire a new session when an old request returns 401", async () => {
     const expired = vi.fn();
-    session.set("old");
+    session.set(true);
     session.listen(expired);
     vi.stubGlobal(
       "fetch",
       vi.fn(async () => {
-        session.set("new");
+        session.set(true);
         return new Response("{}", { status: 401 });
       }),
     );
@@ -99,6 +97,6 @@ describe("central API client", () => {
       "fetch",
       vi.fn().mockRejectedValue(new TypeError("Failed to fetch")),
     );
-    await expect(request("/tasks")).rejects.toThrow("couldn’t reach Dayline");
+    await expect(request("/tasks")).rejects.toThrow("couldnâ€™t reach Dayline");
   });
 });

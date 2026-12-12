@@ -18,10 +18,15 @@ export class AuthService {
     );
   }
 
-  async login({ email, password }: CredentialsDto) {
+  async authenticate({ email, password }: CredentialsDto) {
     const user = await this.users.findForLogin(email);
     const valid = await verifyPassword(password, user?.passwordHash);
     if (!valid || !user) throw new UnauthorizedException('Invalid credentials');
+    return user;
+  }
+
+  async login(credentials: CredentialsDto) {
+    const user = await this.authenticate(credentials);
     return { accessToken: await this.jwt.signAsync({ sub: user.id }) };
   }
 

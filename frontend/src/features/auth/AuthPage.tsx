@@ -47,7 +47,7 @@ export function AuthPage({ register = false }: { register?: boolean }) {
       return authApi.login(data);
     },
     onSuccess: (result) => {
-      auth.login(result.accessToken);
+      auth.login(result);
       navigate("/", { replace: true });
     },
   });

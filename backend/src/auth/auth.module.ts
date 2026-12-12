@@ -1,5 +1,8 @@
 import { Module } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
+import { TypeOrmModule } from '@nestjs/typeorm';
+import { BrowserSession } from './browser-session.entity';
+import { BrowserSessionsService } from './browser-sessions.service';
 import { JwtModule } from '@nestjs/jwt';
 import { UsersModule } from '../users/users.module';
 import { AuthController } from './auth.controller';
@@ -9,6 +12,7 @@ import { JwtAuthGuard } from './guards/jwt-auth.guard';
 @Module({
   imports: [
     UsersModule,
+    TypeOrmModule.forFeature([BrowserSession]),
     JwtModule.registerAsync({
       inject: [ConfigService],
       useFactory: (config: ConfigService) => ({
@@ -22,7 +26,7 @@ import { JwtAuthGuard } from './guards/jwt-auth.guard';
     }),
   ],
   controllers: [AuthController],
-  providers: [AuthService, JwtAuthGuard],
-  exports: [JwtAuthGuard, JwtModule, UsersModule],
+  providers: [AuthService, JwtAuthGuard, BrowserSessionsService],
+  exports: [JwtAuthGuard, JwtModule, UsersModule, BrowserSessionsService],
 })
 export class AuthModule {}

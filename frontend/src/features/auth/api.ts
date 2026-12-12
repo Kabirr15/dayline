@@ -23,10 +23,11 @@ export const authApi = {
       body: JSON.stringify(data),
     }),
   login: (data: Credentials) =>
-    request<{ accessToken: string }>("/auth/login", {
+    request<User>("/auth/session", {
       method: "POST",
       body: JSON.stringify(data),
     }),
+  logout: () => request<void>("/auth/session", { method: "DELETE" }),
   me: (signal?: AbortSignal) => request<User>("/auth/me", { signal }),
   updateNickname: (nickname: User["nickname"]) =>
     request<User>("/auth/me", {

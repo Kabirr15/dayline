@@ -7,9 +7,9 @@ const user = {
   createdAt: "2026-12-01T10:00:00Z",
   updatedAt: "2026-12-01T10:00:00Z",
 };
-const token = `header.${Buffer.from(JSON.stringify({ exp: Math.floor(Date.now() / 1000) + 900 })).toString("base64url")}.signature`;
-const taskList = /^http:\/\/localhost:3000\/tasks\?workspaceId=1$/;
+const taskList = /^http:\/\/localhost:5173\/api\/tasks\?workspaceId=1$/;
 async function mockApi(page: Page) {
+  let signedIn = false;
   let tasks = [
     "Review the API integration",
     "Prepare the project walkthrough",
@@ -29,9 +29,9 @@ async function mockApi(page: Page) {
     updatedAt: "2026-12-08T08:00:00Z",
   }));
   const checkpoints = new Map<number, FocusCheckpoint[]>();
-  await page.route("http://localhost:3000/**", async (route) => {
+  await page.route("http://localhost:5173/api/**", async (route) => {
     const request = route.request();
-    const path = new URL(request.url()).pathname;
+    const path = new URL(request.url()).pathname.slice(4);
     const method = request.method();
     const headers = {
       "access-control-allow-origin": "*",
@@ -41,9 +41,12 @@ async function mockApi(page: Page) {
     const reply = (body: unknown, status = 200) =>
       route.fulfill({ status, headers, json: body });
     if (method === "OPTIONS") return reply({});
-    if (path === "/auth/login") return reply({ accessToken: token });
+    if (path === "/auth/session") {
+      signedIn = method === "POST";
+      return reply(signedIn ? user : {});
+    }
     if (path === "/auth/register") return reply(user, 201);
-    if (path === "/auth/me") return reply(user);
+    if (path === "/auth/me") return signedIn ? reply(user) : reply({}, 401);
     if (path === "/workspaces")
       return reply([{ id: 1, name: "Personal", isDefault: true }]);
     if (path === "/tasks" && method === "GET") return reply(tasks);
@@ -205,7 +208,11 @@ test("errors, session expiry, keyboard dialog and responsive layouts", async ({
   await page.getByRole("link", { name: "Settings" }).click();
   await page.waitForTimeout(100);
   await page.getByRole("link", { name: "Tasks" }).click();
-  // Reload discards the in-memory session by design.
+  await page.reload();
+  await expect(page.getByRole("heading", { name: "Hello, kabir." })).toBeVisible();
+  await page.route("http://localhost:5173/api/auth/me", (route) =>
+    route.fulfill({ status: 401, json: {} }),
+  );
   await page.reload();
   await expect(page).toHaveURL(/login/);
   await page.screenshot({ path: "test-results/login-390.png", fullPage: true });
@@ -214,15 +221,15 @@ test("errors, session expiry, keyboard dialog and responsive layouts", async ({
 test("backend unavailable and invalid credentials are recoverable", async ({
   page,
 }) => {
-  await page.route("http://localhost:3000/**", (route) => route.abort());
+  await page.route("http://localhost:5173/api/**", (route) => route.abort());
   await page.goto("/login");
   await page.getByLabel("Email address").fill(user.email);
   await page
     .getByLabel("Password", { exact: true })
     .fill("correct horse battery staple");
   await page.getByRole("button", { name: "Sign in", exact: true }).click();
-  await expect(page.getByRole("alert")).toContainText("couldn’t reach Dayline");
-  await page.route("http://localhost:3000/auth/login", (route) =>
+  await expect(page.getByRole("alert")).toContainText("couldnâ€™t reach Dayline");
+  await page.route("http://localhost:5173/api/auth/session", (route) =>
     route.fulfill({ status: 401, json: {} }),
   );
   await page.getByRole("button", { name: "Sign in", exact: true }).click();
@@ -246,7 +253,7 @@ test("task loading failure retries, failed writes preserve data, and 401 signs o
   await page.unroute(taskList);
   await page.getByRole("button", { name: "Try again" }).click();
   await expect(page.locator(".task-row")).toHaveCount(5);
-  await page.route("http://localhost:3000/tasks/1", (route) =>
+  await page.route("http://localhost:5173/api/tasks/1", (route) =>
     route.fulfill({ status: 500, json: {} }),
   );
   await page
@@ -264,7 +271,7 @@ test("task loading failure retries, failed writes preserve data, and 401 signs o
       exact: true,
     }),
   ).toHaveAttribute("aria-pressed", "false");
-  await page.route("http://localhost:3000/tasks/1", (route) =>
+  await page.route("http://localhost:5173/api/tasks/1", (route) =>
     route.fulfill({ status: 401, json: {} }),
   );
   await page

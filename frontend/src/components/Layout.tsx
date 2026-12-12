@@ -79,11 +79,15 @@ export function Layout() {
               className="icon-button"
               aria-label="Log out"
               onClick={auth.logout}
+              disabled={auth.loggingOut}
             >
               <LogOut size={18} />
             </button>
           </div>
         </div>
+        {auth.logoutError && (
+          <p role="alert" className="field-error">{auth.logoutError.message}</p>
+        )}
       </aside>
       <div className="main-shell">
         <header className="topbar">

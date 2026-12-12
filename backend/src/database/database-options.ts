@@ -1,6 +1,8 @@
 import { AddTaskNextStep1780000000005 } from './migrations/1780000000005-add-task-next-step';
 import { AddFocusCheckpoints1780000000006 } from './migrations/1780000000006-add-focus-checkpoints';
 import { FocusCheckpoint } from '../tasks/entities/focus-checkpoint.entity';
+import { BrowserSession } from '../auth/browser-session.entity';
+import { AddBrowserSessions1780000000007 } from './migrations/1780000000007-add-browser-sessions';
 import { DataSourceOptions } from 'typeorm';
 import { Task } from '../tasks/entities/task.entity';
 import { User } from '../users/user.entity';
@@ -15,7 +17,7 @@ export function databaseOptions(url: string): DataSourceOptions {
   return {
     type: 'postgres',
     url,
-    entities: [Task, User, Workspace, FocusCheckpoint],
+    entities: [Task, User, Workspace, FocusCheckpoint, BrowserSession],
     migrations: [
       CreateTasks1780000000000,
       AddTaskOwners1780000000001,
@@ -24,6 +26,7 @@ export function databaseOptions(url: string): DataSourceOptions {
       AddTaskPriority1780000000004,
       AddTaskNextStep1780000000005,
       AddFocusCheckpoints1780000000006,
+      AddBrowserSessions1780000000007,
     ],
     synchronize: false,
   };

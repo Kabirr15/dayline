@@ -17,7 +17,7 @@ Dayline currently runs locally.
 
 ## Run locally
 
-Use Node 24.9 or later in the 24.x series and a local PostgreSQL instance. Create a development database and configure `DATABASE_URL` and `JWT_SECRET` in `backend/.env` using `backend/.env.example` as a template. Keep those values on the server. The frontend calls the API at `http://localhost:3000` by default. Apply migrations before starting the API after pulling an update.
+Use Node 24.9 or later in the 24.x series and a local PostgreSQL instance. Create a development database and configure `DATABASE_URL` and `JWT_SECRET` in `backend/.env` using `backend/.env.example` as a template. Keep those values on the server. On localhost, Vite forwards browser requests under `/api` to the NestJS server on port 3000. Apply migrations before starting the API after pulling an update.
 
 Start the API in one PowerShell terminal.
 
@@ -40,7 +40,7 @@ Open [Dayline](http://localhost:5173) or the [Swagger API](http://localhost:3000
 
 ## How it works
 
-React and TanStack Query call the NestJS REST API. Authentication uses JWTs, and the backend checks ownership for every task operation. TypeORM maps requests to SQL, `pg` sends the SQL to PostgreSQL, and migrations manage the database schema. Saving a Zen checkpoint updates the task’s resume state and inserts a history entry in one transaction. Passwords are hashed with scrypt. The browser holds the access token in memory, so refreshing requires signing in again.
+React and TanStack Query call the NestJS REST API. Browser login uses a PostgreSQL-backed session cookie, and the backend checks ownership for every task operation. TypeORM maps requests to SQL, `pg` sends the SQL to PostgreSQL, and migrations manage the database schema. Saving a Zen checkpoint updates the task’s resume state and inserts a history entry in one transaction. Passwords are hashed with scrypt. Refreshing restores the current session through `GET /auth/me`. Logging out revokes the browser session. The API also supports bearer JWTs for scripts.
 
 | Guide | What it covers |
 | --- | --- |

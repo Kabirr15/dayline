@@ -40,7 +40,7 @@ Never overwrite an existing backend `.env`. Never reset PostgreSQL. The existing
 
 ## Architecture and design
 
-The feature folders under `src/features` own their screens and typed API functions, including the Zen scene and task checkpoint dialog. `src/lib/api-client.ts` owns HTTP, bearer headers, timeouts, and safe error messages. `src/providers` owns in-memory authentication and local appearance preferences. `src/components` contains the shared shell, native accessible modal, brand, and feedback. `src/app/App.tsx` defines public and protected routes.
+The feature folders under `src/features` own their screens and typed API functions, including the Zen scene and task checkpoint dialog. `src/lib/api-client.ts` owns HTTP, cookies, timeouts, and safe error messages. `src/providers` restores browser authentication and local appearance preferences. `src/components` contains the shared shell, native accessible modal, brand, and feedback. `src/app/App.tsx` defines public and protected routes.
 
 TanStack Query caches profiles, workspaces, task lists and details, and checkpoint history. Successful mutations refresh the list; completion writes the server-confirmed response into the cache immediately. Mutations are deliberately pessimistic, so no speculative state or rollback is necessary. Request cancellation is passed through to fetch. Logout clears the query and mutation caches. Search and status filtering happen locally because the backend has no query endpoints for these features. Sorting supports priority, creation order, and title.
 
@@ -51,25 +51,28 @@ The visual system uses self-hosted DM Sans, warm paper surfaces, forest-green ac
 | Method | Endpoint | Request | Response |
 | --- | --- | --- | --- |
 | POST | `/auth/register` | email, password | 201 profile |
-| POST | `/auth/login` | email, password | 200 `{ accessToken }` |
-| GET | `/auth/me` | bearer | 200 profile |
-| PATCH | `/auth/me` | bearer, `nickname` (1–40 characters or `null`) | 200 updated profile |
-| GET | `/workspaces` | bearer | 200 workspace array |
-| POST | `/workspaces` | bearer, name | 201 workspace |
-| DELETE | `/workspaces/:id` | bearer | 200 workspace removal and moved-task count |
-| GET | `/tasks` | bearer, `workspaceId` query parameter | 200 task array |
-| GET | `/tasks/:id` | bearer | 200 task, loaded when editing or entering task-linked Zen |
+| POST | `/auth/session` | email, password | 200 profile and session cookie |
+| DELETE | `/auth/session` | session cookie | 204 and cleared cookie |
+| GET | `/auth/me` | session cookie | 200 profile |
+| PATCH | `/auth/me` | session cookie, `nickname` (1–40 characters or `null`) | 200 updated profile |
+| GET | `/workspaces` | session cookie | 200 workspace array |
+| POST | `/workspaces` | session cookie, name | 201 workspace |
+| DELETE | `/workspaces/:id` | session cookie | 200 workspace removal and moved-task count |
+| GET | `/tasks` | session cookie, `workspaceId` query parameter | 200 task array |
+| GET | `/tasks/:id` | session cookie | 200 task, loaded when editing or entering task-linked Zen |
 | POST | `/tasks` | title, optional completed and priority, `workspaceId` query parameter | 201 task |
 | PATCH | `/tasks/:id` | optional title, completed, priority, and next step | 200 task |
-| GET | `/tasks/:id/focus-checkpoints` | bearer | 200 checkpoint array |
-| POST | `/tasks/:id/focus-checkpoints` | bearer, attempt ID, remaining time in milliseconds, completion flag, and optional note | 201 updated task |
-| DELETE | `/tasks/:id` | bearer | 200 deleted task |
+| GET | `/tasks/:id/focus-checkpoints` | session cookie | 200 checkpoint array |
+| POST | `/tasks/:id/focus-checkpoints` | session cookie, attempt ID, remaining time in milliseconds, completion flag, and optional note | 201 updated task |
+| DELETE | `/tasks/:id` | session cookie | 200 deleted task |
 
 Profiles contain id, email, nickname, createdAt, updatedAt. Tasks include workspace, priority, and the nullable `nextStep` and `focusRemainingMs` fields. Settings saves the nickname to PostgreSQL, and it appears in the greeting and sidebar after sign-in. Titles contain 1–120 characters and at least one non-space character. Passwords contain 12–128 characters and at least one non-space character. Emails are trimmed/lowercased. Registration does not return a token, so the UI logs in after successful registration. Duplicate email is 409; invalid credentials and expired tokens are 401; missing and foreign tasks are 404. The client also handles 403, 429, network failures and server errors without displaying internal error bodies.
 
-## Authentication tradeoff
+## Browser authentication
 
-The JWT exists only in JavaScript memory. Refreshing or closing the tab signs out. There is no refresh endpoint and no invented persistent login. Memory storage avoids leaving tokens in browser storage, but does not eliminate XSS risk; keep dependencies patched and avoid unsafe HTML. The token expiry timer is only a UX aid; Nest verifies the signature, expiry, user, and ownership. 401 responses clear the session. Only theme preferences go to localStorage. Vite environment variables are public configuration, never secrets. Use HTTPS and configure the exact allowed frontend origin when deploying. Static hosting must rewrite application routes to `index.html`.
+Browser sign-in sets an `HttpOnly` session cookie. At startup React checks `GET /auth/me` before rendering a protected page. Refreshing keeps you signed in while the session is valid. Logout revokes the session and clears authenticated client caches. Theme preferences use localStorage.
+
+Vite proxies `/api` to the local NestJS server. In deployment, route `/api` to NestJS under the same HTTPS origin and configure `CORS_ORIGINS` on the backend with that origin. Static hosting must also serve `index.html` for frontend routes. Vite environment variables are public configuration.
 
 ## Verification
 
@@ -82,7 +85,7 @@ npm.cmd run build
 npm.cmd run test:e2e
 ```
 
-The browser suite uses installed Edge on Windows and Playwright Chromium in CI. It exercises the application with explicitly intercepted API fixtures; fixtures never enter production. Screenshots are written to ignored `test-results/`. Unit tests cover boundary validation, combined filtering/sorting, bearer headers, stale 401 responses, and error sanitization.
+The browser suite uses installed Edge on Windows and Playwright Chromium in CI. It exercises the application with explicitly intercepted API fixtures; fixtures never enter production. Screenshots are written to ignored `test-results/`. Unit tests cover boundary validation, combined filtering/sorting, browser credentials, stale 401 responses, and error sanitization.
 
 For a **real database integration test**, start the backend with its migrations applied, keep `backend/.env` pointed at the same database as the running API, and run:
 
