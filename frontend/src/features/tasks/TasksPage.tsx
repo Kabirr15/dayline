@@ -1,9 +1,10 @@
 import { useEffect, useState } from "react";
 import { useOutletContext } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
-import { Check, CircleCheck, Plus, Search, Sunrise, X } from "lucide-react";
+import { Check, ChevronDown, CircleCheck, Plus, Search, Sunrise, X } from "lucide-react";
 import type { WorkspaceContext } from "../../components/Layout";
 import { tasksApi, taskListKey, selectTasks, type Task } from "./api";
+import { ResumeCard } from "./ResumeCard";
 import { TaskRow } from "./TaskRow";
 import { TaskDialog } from "./TaskDialog";
 import { ErrorState, Loading } from "../../components/Feedback";
@@ -15,6 +16,7 @@ export function TasksPage({ view = "overview" }: { view?: string }) {
 function WorkspaceTasks({
   user,
   workspace,
+  workspaces,
   view,
 }: WorkspaceContext & { view: string }) {
   const query = useQuery({
@@ -71,6 +73,7 @@ function WorkspaceTasks({
           New task
         </button>
       </section>
+      {view === "overview" && <ResumeCard workspaces={workspaces} />}
       {query.isPending ? (
         <Loading />
       ) : query.isError ? (
@@ -159,16 +162,19 @@ function WorkspaceTasks({
                     </button>
                   )}
                 </div>
-                <select
-                  aria-label="Sort tasks"
-                  value={sort}
-                  onChange={(event) => setSort(event.target.value)}
-                >
-                  <option value="priority">Priority first</option>
-                  <option value="newest">Newest first</option>
-                  <option value="oldest">Oldest first</option>
-                  <option value="title">Title A–Z</option>
-                </select>
+                <div className="task-sort-picker">
+                  <select
+                    aria-label="Sort tasks"
+                    value={sort}
+                    onChange={(event) => setSort(event.target.value)}
+                  >
+                    <option value="priority">Priority first</option>
+                    <option value="newest">Newest first</option>
+                    <option value="oldest">Oldest first</option>
+                    <option value="title">Title A–Z</option>
+                  </select>
+                  <ChevronDown size={14} aria-hidden="true" />
+                </div>
               </div>
             </div>
             {visible.length ? (

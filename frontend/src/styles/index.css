@@ -601,12 +601,26 @@ button {
   min-width: 22px;
   min-height: 28px;
 }
-.search-sort select {
+.task-sort-picker {
+  position: relative;
+  display: flex;
+  flex-shrink: 0;
+}
+.task-sort-picker > svg {
+  position: absolute;
+  top: 50%;
+  right: .75rem;
+  transform: translateY(-50%);
+  color: var(--muted);
+  pointer-events: none;
+}
+.task-sort-picker select {
+  appearance: none;
   background: var(--surface);
   border: 1px solid var(--border);
   border-radius: 6px;
   font-size: 11px;
-  padding: 0 9px;
+  padding: 0 2rem 0 .75rem;
   color: var(--muted);
   min-height: 38px;
 }
@@ -1569,9 +1583,6 @@ input::placeholder {
   }
   .search-sort {
     gap: 8px;
-  }
-  .search-sort select {
-    max-width: 113px;
   }
   .task-row {
     gap: 12px;

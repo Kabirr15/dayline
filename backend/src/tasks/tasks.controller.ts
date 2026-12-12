@@ -49,6 +49,11 @@ export class TasksController {
     return this.tasks.getAll(user.id, workspaceId);
   }
 
+  @Get('resume')
+  async resumeTask(@CurrentUser() user: User) {
+    return { task: await this.tasks.findResumeTask(user.id) };
+  }
+
   @Get(':id')
   @ApiOkResponse({ type: Task })
   @ApiNotFoundResponse()

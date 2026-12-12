@@ -3,7 +3,7 @@ import { Plus, Trash2 } from "lucide-react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { Modal } from "../../components/Modal";
 import { ApiError } from "../../lib/api-client";
-import { taskListKey } from "../tasks/api";
+import { resumeTaskKey, taskListKey } from "../tasks/api";
 import { workspaceKey, workspacesApi, type Workspace } from "./api";
 
 export function WorkspaceSwitcher({
@@ -48,6 +48,7 @@ export function WorkspaceSwitcher({
       select(personalId);
       setDeleting(null);
       client.removeQueries({ queryKey: taskListKey(id) });
+      void client.invalidateQueries({ queryKey: resumeTaskKey });
       void client.invalidateQueries({ queryKey: taskListKey(personalId) });
       void client.invalidateQueries({ queryKey: ["task"] });
       void client.invalidateQueries({ queryKey: workspaceKey });

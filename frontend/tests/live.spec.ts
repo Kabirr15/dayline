@@ -95,7 +95,8 @@ test("real NestJS registration, CRUD, ownership, duplicate email and logout", as
     await page.reload();
     await expect(page.getByRole("button", { name: "Sign in", exact: true })).toBeVisible();
     await signInFromForm();
-    await expect(page.getByText("Trace the save call", { exact: false })).toBeVisible();
+    const resumeCard = page.getByRole("region", { name: "Pick up where you left off" });
+    await expect(resumeCard).toContainText("Trace the save call");
     await page.getByRole("link", { name: "Zen", exact: true }).click();
     const savedTaskOption = page.getByRole("option", { name: /^Explain real persistence/ });
     const savedTaskId = await savedTaskOption.getAttribute("value");
@@ -123,6 +124,9 @@ test("real NestJS registration, CRUD, ownership, duplicate email and logout", as
     expect(login.status()).toBe(200);
     const { accessToken } = await login.json();
     const headers = { Authorization: `Bearer ${accessToken}` };
+    const resumeUrl = "http://localhost:3000/tasks/resume";
+    await expect(page.getByRole("region", { name: "Pick up where you left off" })).toHaveCount(0);
+    expect(await (await request.get(resumeUrl, { headers })).json()).toEqual({ task: null });
     const all = await request.get("http://localhost:3000/tasks", { headers });
     expect(all.headers()["cache-control"]).toBe("no-store");
     const tasks = await all.json();
@@ -175,10 +179,23 @@ test("real NestJS registration, CRUD, ownership, duplicate email and logout", as
     await expect(
       page.getByRole("button", { name: "Study-only task", exact: true }),
     ).toBeVisible();
+    await page.getByRole("link", { name: "Lock in: Study-only task" }).click();
+    await page.getByRole("button", { name: "Enter Zen" }).click();
+    await page.getByRole("button", { name: "Leave Zen" }).click();
+    await page.getByLabel("Next step", { exact: true }).fill("Review the study notes");
+    await page.getByRole("button", { name: "Save checkpoint" }).click();
     await workspacePicker.selectOption(personalId);
     await expect(
       page.getByRole("button", { name: "Study-only task", exact: true }),
     ).toHaveCount(0);
+    await expect(resumeCard).toContainText("Review the study notes");
+    await expect(resumeCard).toContainText("Study");
+    await resumeCard.getByRole("link", { name: "Resume in Zen" }).click();
+    await expect(workspacePicker.locator("option:checked")).toHaveText("Study");
+    await expect(page.getByRole("button", { name: "Resume in Zen", exact: true })).toBeVisible();
+    await page.reload();
+    await expect(page.getByRole("button", { name: "Resume in Zen", exact: true })).toBeVisible();
+    await page.getByRole("link", { name: "Tasks", exact: true }).click();
     await page.getByRole("button", { name: "Log out" }).click();
     await expect(page).toHaveURL(/login/);
     await signInFromForm();
@@ -258,6 +275,7 @@ test("real NestJS registration, CRUD, ownership, duplicate email and logout", as
       headers: otherHeaders,
       data: { attemptId: checkpoints[0].attemptId, remainingMs: 0, completed: false },
     })).status()).toBe(404);
+    expect(await (await request.get(resumeUrl, { headers: otherHeaders })).json()).toEqual({ task: null });
     const foreignWorkspaceTasks = `http://localhost:3000/tasks?workspaceId=${studyId}`;
     const studyWorkspaceUrl = `http://localhost:3000/workspaces/${studyId}`;
     expect(

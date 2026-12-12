@@ -4,6 +4,7 @@ import { Modal } from "../../components/Modal";
 import { ErrorState, Loading } from "../../components/Feedback";
 import {
   tasksApi,
+  resumeTaskKey,
   taskListKey,
   titleSchema,
   taskPriorities,
@@ -40,6 +41,7 @@ export function TaskDialog({
           ? tasksApi.update(task.id, input)
           : tasksApi.create(workspaceId, input),
     onSuccess: () => {
+      void client.invalidateQueries({ queryKey: resumeTaskKey });
       void client.invalidateQueries({ queryKey: taskListKey(workspaceId) });
       if (task) client.removeQueries({ queryKey: ["task", task.id] });
       notify(

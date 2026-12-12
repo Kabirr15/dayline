@@ -1,0 +1,171 @@
+dialog:has(.checkpoint-card),
+.checkpoint-card .checkpoint-list {
+  scrollbar-width: thin;
+  scrollbar-color: var(--muted) transparent;
+}
+
+.checkpoint-card {
+  border: 1px solid color-mix(in srgb, var(--accent) 40%, var(--border));
+  border-radius: .75rem;
+  background: var(--surface);
+}
+
+.checkpoint-view-actions {
+  display: flex;
+  justify-content: flex-end;
+  padding: .55rem clamp(.85rem, 3vw, 1.25rem);
+  border-top: 1px solid var(--border);
+}
+
+.checkpoint-view-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: .4rem;
+  min-height: 36px;
+  padding: .35rem .65rem;
+  background: var(--soft);
+  border: 1px solid var(--border);
+  border-radius: .5rem;
+  color: var(--accent);
+  font-size: .8rem;
+  font-weight: 650;
+}
+
+.checkpoint-view-toggle:hover {
+  border-color: var(--accent);
+}
+
+.checkpoint-flip {
+  perspective: 1000px;
+  overflow: clip;
+  border-radius: .7rem .7rem 0 0;
+}
+
+/* The visible face sets the height so the dialog stays compact. */
+.checkpoint-rotor {
+  position: relative;
+  transform-style: preserve-3d;
+  transition: transform 360ms cubic-bezier(.25, .65, .3, 1);
+}
+
+.checkpoint-rotor[data-history="true"] {
+  transform: rotateY(180deg);
+}
+
+.checkpoint-face {
+  backface-visibility: hidden;
+}
+
+.checkpoint-rotor .checkpoint-face[aria-hidden="true"] {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+.checkpoint-back {
+  transform: rotateY(180deg);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .checkpoint-rotor {
+    transition: none;
+  }
+}
+
+.checkpoint-summary {
+  position: relative;
+  transform: rotateY(0deg);
+  isolation: isolate;
+  overflow: hidden;
+  padding: clamp(.85rem, 3vw, 1.25rem);
+  background: linear-gradient(120deg, var(--soft), var(--surface));
+}
+
+.checkpoint-summary::before {
+  position: absolute;
+  z-index: -1;
+  inset: 0 0 auto auto;
+  width: 13rem;
+  height: 9rem;
+  pointer-events: none;
+  content: "";
+  background: url("/zen/pond.webp") center 48% / cover;
+  mask-image: radial-gradient(ellipse at top right, #000, transparent 72%);
+  opacity: .28;
+}
+
+.checkpoint-stats {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: .55rem;
+  margin: 0;
+}
+
+.checkpoint-stats > div {
+  padding: clamp(.55rem, 2vw, .9rem);
+  border: 1px solid color-mix(in srgb, var(--accent) 28%, var(--border));
+  border-radius: .55rem;
+  background: color-mix(in srgb, var(--surface) 92%, transparent);
+}
+
+.checkpoint-stats dt {
+  display: flex;
+  align-items: center;
+  gap: .4rem;
+  color: var(--muted);
+  font-size: .73rem;
+  line-height: 1.35;
+}
+
+.checkpoint-stats dt svg {
+  flex-shrink: 0;
+  color: var(--accent);
+}
+
+.checkpoint-stats dd {
+  margin: .35rem 0 0;
+  color: var(--accent);
+  font-size: clamp(1.25rem, 5vw, 1.9rem);
+  font-weight: 650;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.15;
+}
+
+.checkpoint-stats dd span {
+  font-size: .85rem;
+}
+
+.checkpoint-next {
+  margin-top: .9rem;
+  padding-left: .75rem;
+  border-left: 2px solid var(--accent);
+}
+
+.checkpoint-next h3 {
+  margin: 0 0 .25rem;
+  color: var(--accent);
+  font-size: .75rem;
+}
+
+.checkpoint-next p {
+  margin: 0;
+  font-size: .9rem;
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}
+
+.checkpoint-flip .checkpoint-list {
+  max-height: min(23rem, max(7rem, calc(100svh - 18rem)));
+  border: 0;
+  border-radius: 0;
+  background: var(--surface);
+}
+
+.checkpoint-flip .checkpoint-list:focus-visible {
+  outline-offset: -3px;
+}
+
+.checkpoint-flip .checkpoint-list li:last-child {
+  background: var(--soft);
+}

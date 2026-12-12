@@ -2,7 +2,7 @@ import { useState } from "react";
 import { Check, History, Pencil, Trash2, Waves } from "lucide-react";
 import { Link } from "react-router-dom";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { tasksApi, taskListKey, priorityLabels, type Task } from "./api";
+import { resumeTaskKey, tasksApi, taskListKey, priorityLabels, type Task } from "./api";
 import { FocusTimeline } from "./FocusTimeline";
 import { formatFocusTime } from "./focus-time";
 export function TaskRow({
@@ -26,6 +26,7 @@ export function TaskRow({
       client.setQueryData<Task[]>(queryKey, (old) =>
         old?.map((item) => (item.id === task.id ? updated : item)),
       );
+      void client.invalidateQueries({ queryKey: resumeTaskKey });
       void client.invalidateQueries({ queryKey });
       notify(
         updated.completed

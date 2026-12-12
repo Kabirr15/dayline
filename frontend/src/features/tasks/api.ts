@@ -30,6 +30,7 @@ export type TaskInput = {
   completed?: boolean;
   priority?: TaskPriority;
 };
+export const resumeTaskKey = ["resume-task"] as const;
 export const taskListKey = (workspaceId: number) =>
   ["tasks", workspaceId] as const;
 export type TaskChanges = Partial<TaskInput> & { nextStep?: string };
@@ -51,6 +52,8 @@ export const focusHistoryKey = (taskId: number) =>
 const workspaceTasksPath = (workspaceId: number) =>
   `/tasks?workspaceId=${workspaceId}`;
 export const tasksApi = {
+  resume: (signal?: AbortSignal) =>
+    request<{ task: Task | null }>("/tasks/resume", { signal }),
   list: (workspaceId: number, signal?: AbortSignal) =>
     request<Task[]>(workspaceTasksPath(workspaceId), { signal }),
   one: (id: number, signal?: AbortSignal) =>

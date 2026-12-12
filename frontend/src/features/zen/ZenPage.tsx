@@ -3,7 +3,7 @@ import { ArrowUpRight, ChevronDown, Pause, Play, Waves, X } from "lucide-react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useNavigate, useOutletContext, useSearchParams } from "react-router-dom";
 import type { WorkspaceContext } from "../../components/Layout";
-import { focusHistoryKey, tasksApi, taskListKey, type Task, type FocusCheckpointInput } from "../tasks/api";
+import { focusHistoryKey, resumeTaskKey, tasksApi, taskListKey, type Task, type FocusCheckpointInput } from "../tasks/api";
 import { formatFocusTime } from "../tasks/focus-time";
 import "./zen.css";
 
@@ -40,7 +40,7 @@ function PondVideo({ moving }: { moving: boolean }) {
 }
 
 export function ZenPage() {
-  const { workspace } = useOutletContext<WorkspaceContext>();
+  const { workspace, selectWorkspace } = useOutletContext<WorkspaceContext>();
   const [params, setParams] = useSearchParams();
   const navigate = useNavigate();
   const client = useQueryClient();
@@ -97,7 +97,9 @@ export function ZenPage() {
       void client.invalidateQueries({ queryKey });
       client.setQueryData(["task", updated.id], updated);
       void client.invalidateQueries({ queryKey: focusHistoryKey(updated.id) });
+      void client.invalidateQueries({ queryKey: resumeTaskKey });
       await closeSession();
+      selectWorkspace(updated.workspaceId);
       navigate("/");
     },
   });
@@ -221,7 +223,10 @@ export function ZenPage() {
                 onChange={(event) => {
                   setResetTaskId(undefined);
                   setParams(
-                    event.target.value ? { task: event.target.value } : {},
+                    {
+                      ...(params.has("workspace") ? { workspace: String(workspace.id) } : {}),
+                      ...(event.target.value ? { task: event.target.value } : {}),
+                    },
                     { replace: true },
                   );
                 }}

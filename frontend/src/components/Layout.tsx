@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { NavLink, Outlet, useLocation } from "react-router-dom";
+import { NavLink, Outlet, useLocation, useSearchParams } from "react-router-dom";
 import {
   Waves,
   ListTodo,
@@ -19,11 +19,18 @@ import {
 } from "../features/workspaces/api";
 import { WorkspaceSwitcher } from "../features/workspaces/WorkspaceSwitcher";
 
-export type WorkspaceContext = { user: User; workspace: Workspace };
+export type WorkspaceContext = {
+  user: User;
+  workspace: Workspace;
+  workspaces: Workspace[];
+  selectWorkspace: (id: number) => void;
+};
 
 export function Layout() {
   const auth = useAuth();
   const location = useLocation();
+  const [params, setParams] = useSearchParams();
+  const zenWorkspace = location.pathname === "/zen" ? params.get("workspace") : null;
   const [activeId, setActiveId] = useState<number>();
   const profile = useQuery({
     queryKey: ["me"],
@@ -34,6 +41,7 @@ export function Layout() {
     queryFn: ({ signal }) => workspacesApi.list(signal),
   });
   const workspace =
+    workspaces.data?.find((candidate) => String(candidate.id) === zenWorkspace) ??
     workspaces.data?.find((candidate) => candidate.id === activeId) ??
     workspaces.data?.[0];
   const items = [
@@ -52,7 +60,10 @@ export function Layout() {
           <WorkspaceSwitcher
             workspaces={workspaces.data}
             active={workspace}
-            select={setActiveId}
+            select={(id) => {
+              setActiveId(id);
+              if (zenWorkspace) setParams({}, { replace: true });
+            }}
           />
         )}
         <span className="nav-label">WORKSPACE</span>
@@ -127,7 +138,12 @@ export function Layout() {
           ) : workspace ? (
             <Outlet
               context={
-                { user: profile.data, workspace } satisfies WorkspaceContext
+                {
+                  user: profile.data,
+                  workspace,
+                  workspaces: workspaces.data ?? [],
+                  selectWorkspace: setActiveId,
+                } satisfies WorkspaceContext
               }
             />
           ) : (

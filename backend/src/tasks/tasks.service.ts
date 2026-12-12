@@ -30,6 +30,20 @@ export class TasksService {
     return this.tasks.find({ where, order: { id: 'ASC' } });
   }
 
+  findResumeTask(ownerId: number) {
+    return this.tasks
+      .createQueryBuilder('task')
+      .innerJoin(FocusCheckpoint, 'checkpoint', 'checkpoint.taskId = task.id')
+      .where('task.ownerId = :ownerId', { ownerId })
+      .andWhere('task.completed = false')
+      .andWhere(
+        '(task.focusRemainingMs IS NOT NULL OR task.nextStep IS NOT NULL)',
+      )
+      .orderBy('checkpoint.id', 'DESC')
+      .limit(1)
+      .getOne();
+  }
+
   async getOne(ownerId: number, id: number): Promise<Task> {
     const task = await this.tasks.findOneBy({ id, ownerId });
     if (!task) throw new NotFoundException('Task not found');

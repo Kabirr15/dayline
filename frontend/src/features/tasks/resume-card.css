@@ -1,0 +1,117 @@
+.resume-card {
+  display: grid;
+  grid-template-columns: 7rem minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 1.1rem;
+  margin-bottom: 1.6rem;
+  padding: .85rem 1rem .85rem .85rem;
+  border: 1px solid var(--border);
+  border-radius: .9rem;
+  background: var(--surface);
+}
+
+.resume-card-art {
+  display: grid;
+  min-height: 6.3rem;
+  align-self: stretch;
+  place-items: end start;
+  padding: .6rem;
+  border-radius: .5rem;
+  color: #f3f8e8;
+  background:
+    linear-gradient(20deg, #102c28c4 5%, transparent 65%),
+    #0e322d url("/zen/pond.webp") center 64% / cover;
+}
+
+.resume-card-copy {
+  min-width: 0;
+}
+
+#resume-card-heading {
+  margin: 0 0 .35rem;
+  color: var(--accent);
+  font-size: .78rem;
+  font-weight: 650;
+}
+
+.resume-card-task {
+  margin: 0;
+  font-size: clamp(1.05rem, 2.1vw, 1.35rem);
+  line-height: 1.2;
+  font-weight: 650;
+  overflow-wrap: anywhere;
+}
+
+.resume-card-note {
+  display: -webkit-box;
+  margin: .35rem 0 0;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+  color: var(--muted);
+  font-size: .85rem;
+  line-height: 1.4;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+
+.resume-card-workspace {
+  margin: .38rem 0 0;
+  color: var(--muted);
+  font-size: .72rem;
+  overflow-wrap: anywhere;
+}
+
+.resume-card-action {
+  display: grid;
+  justify-items: end;
+  gap: .5rem;
+}
+
+.resume-card-time {
+  display: inline-flex;
+  align-items: center;
+  gap: .35rem;
+  color: var(--muted);
+  font-size: .78rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.resume-card-link {
+  min-height: 40px;
+  font-size: .8rem;
+  white-space: nowrap;
+  text-decoration: none;
+}
+
+@media (max-width: 600px) {
+  .resume-card {
+    grid-template-columns: 3.15rem minmax(0, 1fr);
+    gap: .75rem;
+    padding: .75rem;
+    margin-bottom: 1.15rem;
+  }
+
+  .resume-card-art {
+    min-height: 3.5rem;
+    align-self: start;
+    padding: .45rem;
+  }
+
+  .resume-card-art svg {
+    width: .95rem;
+    height: .95rem;
+  }
+
+  .resume-card-action {
+    grid-column: 1 / -1;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+    justify-items: start;
+    padding-top: .65rem;
+    border-top: 1px solid var(--border);
+  }
+
+  .resume-card-link {
+    justify-self: end;
+  }
+}
