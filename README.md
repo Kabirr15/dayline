@@ -13,6 +13,8 @@ Dayline is a task manager built with React, NestJS, and PostgreSQL. It started a
 - **Zen focus mode.** Preview the pond, choose a duration, and enter fullscreen. Pause or resume the countdown while the pond keeps moving. A completion message appears when time is up.
 - **Resume in Zen.** Start from an active task or choose one on the Zen page. Save a checkpoint with the remaining time and an optional next step. Resume from the saved countdown, choose a fresh duration, or open **Checkpoints** to read your focus history from oldest to newest.
 
+- **Pick up where you left off.** The Tasks dashboard highlights the latest unfinished Zen checkpoint across your workspaces. Resume opens that task in its workspace with the saved time and note.
+
 Dayline currently runs locally.
 
 ## Run locally

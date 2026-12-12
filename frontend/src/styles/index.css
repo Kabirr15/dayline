@@ -357,12 +357,6 @@ button {
   margin: 0 12px;
   color: var(--muted);
 }
-.topbar-note {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  font-size: 10px;
-}
 .main-content {
   padding: 43px 45px 60px;
   width: 100%;
@@ -1420,9 +1414,6 @@ input::placeholder {
   }
   .main-content {
     padding: 30px 24px 40px;
-  }
-  .topbar-note {
-    display: none;
   }
   .page-heading {
     align-items: flex-start;

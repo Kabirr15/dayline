@@ -7,11 +7,13 @@ import { FocusTimeline } from "./FocusTimeline";
 import { formatFocusTime } from "./focus-time";
 export function TaskRow({
   task,
+  showResumeDetails,
   edit,
   remove,
   notify,
 }: {
   task: Task;
+  showResumeDetails: boolean;
   edit: () => void;
   remove: () => void;
   notify: (message: string) => void;
@@ -63,11 +65,11 @@ export function TaskRow({
             day: "numeric",
           })}
         </span>
-        {!task.completed && task.nextStep && (
+        {showResumeDetails && !task.completed && task.nextStep && (
           <p className="task-next-step"><strong>Next step</strong> {task.nextStep}</p>
         )}
         <div className="task-focus-meta">
-          {!task.completed && !!task.focusRemainingMs && (
+          {showResumeDetails && !task.completed && !!task.focusRemainingMs && (
             <span className="checkpoint-time">{formatFocusTime(task.focusRemainingMs)} left</span>
           )}
           <button

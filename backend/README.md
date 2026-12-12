@@ -61,6 +61,7 @@ JSON requests use Content-Type: application/json. For protected routes send Auth
 | POST | /workspaces | Bearer token, name | 201 workspace |
 | DELETE | /workspaces/:id | Bearer token | 200 `{ id, personalId, movedTasks }` |
 | GET | /tasks | Bearer token, optional `workspaceId` query parameter | 200 task array ordered by id |
+| GET | /tasks/resume | Browser session or bearer token | 200 `{ task }` with the latest resumable task or `null` |
 | GET | /tasks/:id | Bearer token | 200 task |
 | POST | /tasks | Bearer token, title, optional completed and priority, optional `workspaceId` query parameter | 201 task |
 | PATCH | /tasks/:id | Bearer token, optional title, completed, priority, and `nextStep` | 200 task |
@@ -81,6 +82,9 @@ Deleting a workspace moves its tasks to Personal in the same database transactio
 The browser receives a random session ID that is valid for seven days. PostgreSQL stores only its hash, associated user, and expiry. Logout revokes that session. Cookie-authenticated writes require an exact allowed origin and the `X-Dayline-Request: 1` header. In production the host-only cookie is `Secure`, so serve the app over HTTPS.
 
 ## Zen checkpoints
+
+`GET /tasks/resume` selects the latest saved checkpoint across the account’s active tasks. A task qualifies when it has a saved countdown or next step. The lookup uses checkpoint order, so updating the title or priority does not change its place.
+
 
 A checkpoint request includes a UUID v4 `attemptId`, integer `remainingMs` between 0 and 86,400,000, a boolean `completed`, and an optional trimmed note of 1–240 characters. A task can keep its existing next step when the request omits the note. Zero remaining time or completing the task clears the resumable countdown.
 

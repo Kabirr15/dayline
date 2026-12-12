@@ -5,7 +5,6 @@ import {
   ListTodo,
   Settings,
   LogOut,
-  ArrowUpRight,
 } from "lucide-react";
 import { useQuery } from "@tanstack/react-query";
 import { Brand } from "./Brand";
@@ -116,10 +115,6 @@ export function Layout() {
                       .slice(1)
                       .replace(/^./, (char) => char.toUpperCase())}
             </strong>
-          </span>
-          <span className="topbar-note">
-            A little more intentional.
-            <ArrowUpRight size={15} />
           </span>
         </header>
         <main id="main" className="main-content">

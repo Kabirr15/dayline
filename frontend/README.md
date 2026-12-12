@@ -36,7 +36,8 @@ Never overwrite an existing backend `.env`. Never reset PostgreSQL. The existing
 - Click **Lock in** on an active task or select one in Zen. Choose **Focus without a task** to use the standalone timer.
 - Leave a task-linked session or let the timer finish, then **Save checkpoint** with an optional next step. Dayline saves the time left and shows it in Tasks and the Zen picker.
 - **Resume in Zen** loads the latest saved task state before starting. **Reset timer** lets you choose a new duration, and **Keep saved timer** cancels that choice.
-- **Checkpoints** opens a compact, scrollable dialog with the oldest entry first. Saved checkpoints survive signing out and back in.
+- **Checkpoints** opens a summary with the saved checkpoint count, remaining time, and next step. **View history** flips to the chronological list. Long histories scroll within the card, and reduced-motion settings skip the animation.
+- **Pick up where you left off** surfaces the latest unfinished checkpoint on the Tasks dashboard across workspaces. Saved checkpoints survive signing out and back in.
 
 ## Architecture and design
 
@@ -59,6 +60,7 @@ The visual system uses self-hosted DM Sans, warm paper surfaces, forest-green ac
 | POST | `/workspaces` | session cookie, name | 201 workspace |
 | DELETE | `/workspaces/:id` | session cookie | 200 workspace removal and moved-task count |
 | GET | `/tasks` | session cookie, `workspaceId` query parameter | 200 task array |
+| GET | `/tasks/resume` | session cookie | 200 `{ task }` with the latest resumable task or `null` |
 | GET | `/tasks/:id` | session cookie | 200 task, loaded when editing or entering task-linked Zen |
 | POST | `/tasks` | title, optional completed and priority, `workspaceId` query parameter | 201 task |
 | PATCH | `/tasks/:id` | optional title, completed, priority, and next step | 200 task |

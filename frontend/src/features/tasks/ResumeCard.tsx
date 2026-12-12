@@ -1,20 +1,11 @@
 import { ArrowUpRight, Clock3, Waves } from "lucide-react";
-import { useQuery } from "@tanstack/react-query";
 import { Link } from "react-router-dom";
 import type { Workspace } from "../workspaces/api";
-import { resumeTaskKey, tasksApi } from "./api";
+import type { Task } from "./api";
 import { formatFocusTime } from "./focus-time";
 import "./resume-card.css";
 
-export function ResumeCard({ workspaces }: { workspaces: Workspace[] }) {
-  const { data } = useQuery({
-    queryKey: resumeTaskKey,
-    queryFn: ({ signal }) => tasksApi.resume(signal),
-    refetchOnMount: "always",
-  });
-  const task = data?.task;
-  if (!task) return null;
-
+export function ResumeCard({ task, workspaces }: { task: Task; workspaces: Workspace[] }) {
   const workspace = workspaces.find(({ id }) => id === task.workspaceId);
 
   return (
