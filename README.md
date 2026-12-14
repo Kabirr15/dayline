@@ -2,6 +2,8 @@
 
 Dayline is a task manager built with React, NestJS, and PostgreSQL. It started as a full-stack learning project and is growing into a focused workspace for planning and doing your work.
 
+[Dayline Vercel app](https://dayline-focus.vercel.app) is the live version. Create an account to start using it. The app runs on Vercel with PostgreSQL hosted by Neon.
+
 ## Features
 
 - Create, edit, complete, and delete tasks. Search and sort your list, or filter it by completion status.
@@ -14,8 +16,6 @@ Dayline is a task manager built with React, NestJS, and PostgreSQL. It started a
 - **Resume in Zen.** Start from an active task or choose one on the Zen page. Save a checkpoint with the remaining time and an optional next step. Resume from the saved countdown, choose a fresh duration, or open **Checkpoints** to read your focus history from oldest to newest.
 
 - **Pick up where you left off.** The Tasks dashboard highlights the latest unfinished Zen checkpoint across your workspaces. Resume opens that task in its workspace with the saved time and note.
-
-Dayline currently runs locally.
 
 ## Run locally
 
