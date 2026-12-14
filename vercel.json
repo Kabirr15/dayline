@@ -10,7 +10,9 @@
     },
     "backend": {
       "root": "backend/",
-      "framework": "nestjs"
+      "framework": "nestjs",
+      "outputDirectory": "dist",
+      "buildCommand": "npm run build && cp package.json package-lock.json dist/ && npm ci --omit=dev --prefix dist --no-audit --no-fund"
     }
   },
   "rewrites": [
