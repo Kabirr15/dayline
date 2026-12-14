@@ -3,13 +3,15 @@ import { ConfigService } from '@nestjs/config';
 import { DocumentBuilder, SwaggerModule } from '@nestjs/swagger';
 import type { NextFunction, Request, Response } from 'express';
 
-export function configureApp(app: INestApplication) {
+export function configureApp(app: INestApplication, prefix = '') {
+  const basePath = prefix ? `/${prefix}` : '';
+  if (prefix) app.setGlobalPrefix(prefix);
   app.enableCors({
     credentials: true,
     origin: app.get(ConfigService).getOrThrow<string[]>('CORS_ORIGINS'),
   });
   app.use(
-    ['/auth', '/tasks', '/workspaces'],
+    ['auth', 'tasks', 'workspaces'].map((route) => `${basePath}/${route}`),
     (_req: Request, res: Response, next: NextFunction) => {
       res.setHeader('Cache-Control', 'no-store');
       next();
@@ -27,7 +29,7 @@ export function configureApp(app: INestApplication) {
     .setVersion('1.0')
     .addBearerAuth()
     .build();
-  SwaggerModule.setup('docs', app, () =>
+  SwaggerModule.setup(`${basePath}/docs`, app, () =>
     SwaggerModule.createDocument(app, swagger),
   );
 }
