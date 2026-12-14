@@ -1,8 +1,22 @@
 # Dayline
 
-Dayline is a task manager built with React, NestJS, and PostgreSQL. It started as a full-stack learning project and is growing into a focused workspace for planning and doing your work.
+Dayline is a focus workspace for days that get interrupted. Use it to plan your work, settle into a Zen session, and pick up where you left off when the day pulls you away.
 
-[Dayline Vercel app](https://dayline-focus.vercel.app) is the live version. Create an account to start using it. The app runs on Vercel with PostgreSQL hosted by Neon.
+**[Try the Dayline Vercel app](https://dayline-focus.vercel.app)**
+
+## Why unfinished work follows you
+
+A message comes in while you're halfway through a report. You switch to answering it, but part of your attention is still on the report. Researcher Sophie Leroy called this **attention residue**. Her 2009 research found that attention can linger on unfinished work and make it harder to perform the next task. [Leroy, 2009](https://doi.org/10.1016/j.obhdp.2009.04.002)
+
+In follow-up research, Leroy and Theresa Glomb found that making a brief **ready-to-resume plan** helped reduce attention residue when people expected to return to their interrupted work under time pressure. That finding inspired Dayline's checkpoints. We built them around the moment you need to step away, while the next step is still fresh in your mind. [Leroy and Glomb, 2018](https://doi.org/10.1287/orsc.2017.1184)
+
+## Try a Zen checkpoint
+
+1. **Lock in on a task.** Choose how long you want to work and start a fullscreen Zen session by the animated pond.
+2. **Save your place if you get pulled away.** Write the next action you want to take, such as “Open the draft and finish the comparison table.” Dayline saves the note and the exact time left.
+3. **Come back when you're ready.** Your dashboard surfaces the latest unfinished checkpoint across your workspaces. Choose **Resume in Zen** to open the task in its workspace and continue the saved countdown.
+
+You can revisit earlier notes in **Checkpoints**, start a fresh timer, or pause the clock while the pond keeps moving.
 
 ## Features
 
@@ -12,11 +26,6 @@ Dayline is a task manager built with React, NestJS, and PostgreSQL. It started a
 - Create and switch between private workspaces for things like study and content. Deleting a workspace moves its tasks to Personal.
 - Set High, Medium, or Low priority when creating or editing tasks. The list ranks higher priorities first by default.
 - See the task list sooner with a compact overview of totals and completion.
-- **Zen focus mode.** Preview the pond, choose a duration, and enter fullscreen. Pause or resume the countdown while the pond keeps moving. A completion message appears when time is up.
-- **Resume in Zen.** Start from an active task or choose one on the Zen page. Save a checkpoint with the remaining time and an optional next step. Resume from the saved countdown, choose a fresh duration, or open **Checkpoints** to read your focus history from oldest to newest.
-
-- **Pick up where you left off.** The Tasks dashboard highlights the latest unfinished Zen checkpoint across your workspaces. Resume opens that task in its workspace with the saved time and note.
-
 ## Run locally
 
 Use Node 24.9 or later in the 24.x series and a local PostgreSQL instance. Create a development database and configure `DATABASE_URL` and `JWT_SECRET` in `backend/.env` using `backend/.env.example` as a template. Keep those values on the server. On localhost, Vite forwards browser requests under `/api` to the NestJS server on port 3000. Apply migrations before starting the API after pulling an update.
