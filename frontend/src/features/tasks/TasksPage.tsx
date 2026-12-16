@@ -3,7 +3,7 @@ import { useOutletContext } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
 import { Check, ChevronDown, CircleCheck, Plus, Search, Sunrise, X } from "lucide-react";
 import type { WorkspaceContext } from "../../components/Layout";
-import { resumeTaskKey, tasksApi, taskListKey, selectTasks, type Task } from "./api";
+import { tasksApi, taskListKey, selectTasks, type Task } from "./api";
 import { ResumeCard } from "./ResumeCard";
 import { TaskRow } from "./TaskRow";
 import { TaskDialog } from "./TaskDialog";
@@ -17,19 +17,13 @@ function WorkspaceTasks({
   user,
   workspace,
   workspaces,
+  resumeTask,
   view,
 }: WorkspaceContext & { view: string }) {
   const query = useQuery({
     queryKey: taskListKey(workspace.id),
     queryFn: ({ signal }) => tasksApi.list(workspace.id, signal),
   });
-  const resume = useQuery({
-    queryKey: resumeTaskKey,
-    queryFn: ({ signal }) => tasksApi.resume(signal),
-    enabled: view === "overview",
-    refetchOnMount: "always",
-  });
-  const resumeTask = view === "overview" ? resume.data?.task : null;
   const [search, setSearch] = useState("");
   const [filter, setFilter] = useState("all");
   const [sort, setSort] = useState("priority");
@@ -80,7 +74,7 @@ function WorkspaceTasks({
           New task
         </button>
       </section>
-      {resumeTask && <ResumeCard task={resumeTask} workspaces={workspaces} />}
+      {view === "overview" && resumeTask && <ResumeCard task={resumeTask} workspaces={workspaces} />}
       {query.isPending ? (
         <Loading />
       ) : query.isError ? (

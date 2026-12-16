@@ -110,6 +110,46 @@ async function login(page: Page) {
     page.getByRole("heading", { name: "Hello, kabir." }),
   ).toBeVisible();
 }
+test("loads resume data alongside workspaces and uses the task list in Zen", async ({
+  page,
+}) => {
+  await mockApi(page);
+  let releaseWorkspaces!: () => void;
+  const workspacesPending = new Promise<void>((resolve) => {
+    releaseWorkspaces = resolve;
+  });
+  await page.route("**/api/workspaces", async (route) => {
+    await workspacesPending;
+    await route.fallback();
+  });
+
+  try {
+    await page.goto("/login");
+    await page.getByLabel("Email address").fill(user.email);
+    await page.getByLabel("Password", { exact: true }).fill("correct horse battery staple");
+    const resumeRequest = page.waitForRequest("**/api/tasks/resume");
+    await page.getByRole("button", { name: "Sign in", exact: true }).click();
+    await resumeRequest;
+    await expect(page.getByRole("heading", { name: "Hello, kabir." })).toHaveCount(0);
+  } finally {
+    releaseWorkspaces();
+  }
+
+  await expect(page.getByRole("heading", { name: "Hello, kabir." })).toBeVisible();
+  const lockIn = page.getByRole("link", { name: "Lock in: Review the API integration" });
+  await expect(lockIn).toBeVisible();
+  const taskEndpoints = new Set<string>();
+  page.on("request", (request) => {
+    const url = new URL(request.url());
+    if (request.method() === "GET" && url.pathname.startsWith("/api/tasks")) {
+      taskEndpoints.add(url.pathname + url.search);
+    }
+  });
+  await lockIn.click();
+  await expect(page.getByRole("button", { name: "Enter Zen", exact: true })).toBeVisible();
+  expect([...taskEndpoints]).toEqual(["/api/tasks?workspaceId=1"]);
+});
+
 test("protected routes, registration, CRUD, filters, theme and logout", async ({
   page,
 }) => {

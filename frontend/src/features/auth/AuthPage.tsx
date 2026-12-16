@@ -54,6 +54,7 @@ export function AuthPage({ register = false }: { register?: boolean }) {
   if (auth.authenticated) return <Navigate to="/" replace />;
   function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    if (auth.checking || mutation.isPending) return;
     const data = new FormData(event.currentTarget);
     const result = credentialsSchema.safeParse({
       email: String(data.get("email")).trim().toLowerCase(),
@@ -178,10 +179,10 @@ export function AuthPage({ register = false }: { register?: boolean }) {
             )}
             <button
               className="primary auth-submit"
-              disabled={mutation.isPending}
+              disabled={auth.checking || mutation.isPending}
               type="submit"
             >
-              {mutation.isPending
+              {auth.checking || mutation.isPending
                 ? "Just a moment…"
                 : register && !registered
                   ? "Create your workspace"

@@ -3,7 +3,8 @@ import { ConfigService } from '@nestjs/config';
 import { InjectRepository } from '@nestjs/typeorm';
 import { createHash, randomBytes } from 'node:crypto';
 import type { CookieOptions, Request, Response } from 'express';
-import { LessThanOrEqual, MoreThan, Repository } from 'typeorm';
+import { LessThanOrEqual, Repository } from 'typeorm';
+import { User } from '../users/user.entity';
 import { BrowserSession } from './browser-session.entity';
 
 const lifetimeMs = 7 * 24 * 60 * 60 * 1000;
@@ -74,12 +75,13 @@ export class BrowserSessionsService {
     });
   }
 
-  async findUserId(token: string) {
-    const session = await this.sessions.findOneBy({
-      tokenHash: hashToken(token),
-      expiresAt: MoreThan(new Date()),
-    });
-    return session?.userId;
+  findUser(token: string) {
+    return this.sessions.manager
+      .createQueryBuilder(User, 'user')
+      .innerJoin(BrowserSession, 'session', 'session.userId = user.id')
+      .where('session.tokenHash = :tokenHash', { tokenHash: hashToken(token) })
+      .andWhere('session.expiresAt > :now', { now: new Date() })
+      .getOne();
   }
 
   async revoke(request: Request, response: Response) {
