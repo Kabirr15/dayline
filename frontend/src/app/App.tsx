@@ -10,8 +10,8 @@ export function App() {
   const auth = useAuth();
   return (
     <Routes>
-      <Route path="/login" element={auth.checking ? <Loading /> : <AuthPage key="login" />} />
-      <Route path="/register" element={auth.checking ? <Loading /> : <AuthPage key="register" register />} />
+      <Route path="/login" element={<AuthPage key="login" />} />
+      <Route path="/register" element={<AuthPage key="register" register />} />
       <Route
         element={
           auth.checking ? (

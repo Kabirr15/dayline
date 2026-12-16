@@ -23,23 +23,23 @@ export class JwtAuthGuard implements CanActivate {
 
   async canActivate(context: ExecutionContext) {
     const request = context.switchToHttp().getRequest<AuthRequest>();
-    const id = request.headers.authorization
-      ? await this.bearerUserId(request.headers.authorization)
-      : await this.browserUserId(request);
-    if (!id) throw new UnauthorizedException();
-    const user = await this.users.findById(id);
+    const user = request.headers.authorization
+      ? await this.users.findById(
+          await this.bearerUserId(request.headers.authorization),
+        )
+      : await this.browserUser(request);
     if (!user) throw new UnauthorizedException();
     request.user = user;
     return true;
   }
 
-  private async browserUserId(request: Request) {
+  private async browserUser(request: Request) {
     const token = this.sessions.read(request);
     if (!token) return;
     if (!['GET', 'HEAD', 'OPTIONS'].includes(request.method)) {
       this.sessions.assertBrowserWrite(request);
     }
-    return this.sessions.findUserId(token);
+    return this.sessions.findUser(token);
   }
 
   private async bearerUserId(authorization: string) {

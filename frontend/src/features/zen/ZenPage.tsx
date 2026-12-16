@@ -44,23 +44,17 @@ export function ZenPage() {
   const [params, setParams] = useSearchParams();
   const navigate = useNavigate();
   const client = useQueryClient();
+  const requestedTask = params.get("task");
   const tasks = useQuery({
     queryKey: taskListKey(workspace.id),
     queryFn: ({ signal }) => tasksApi.list(workspace.id, signal),
+    refetchOnMount: requestedTask ? "always" : true,
   });
   const activeTasks = tasks.data?.filter((task) => !task.completed) ?? [];
-  const requestedTask = params.get("task");
-  const listedTask = activeTasks.find((task) => String(task.id) === requestedTask);
-  const taskDetail = useQuery({
-    queryKey: ["task", listedTask?.id],
-    queryFn: ({ signal }) => tasksApi.one(listedTask!.id, signal),
-    enabled: !!listedTask,
-  });
-  const detail = taskDetail.data;
-  const selectedTask = detail && !taskDetail.isError && !detail.completed && detail.workspaceId === workspace.id
-    ? detail
-    : undefined;
-  const loadingTask = !!requestedTask && (tasks.isPending || (!!listedTask && taskDetail.isFetching));
+  const selectedTask = tasks.isError
+    ? undefined
+    : activeTasks.find((task) => String(task.id) === requestedTask);
+  const loadingTask = !!requestedTask && (tasks.isPending || tasks.isFetching);
   const unavailableTask = !!requestedTask && !loadingTask && !selectedTask;
   const ready = !loadingTask && !unavailableTask;
   const enter = useRef<HTMLButtonElement>(null);
@@ -219,7 +213,7 @@ export function ZenPage() {
               <select
                 id="zen-task"
                 className="zen-task-select"
-                value={listedTask?.id ?? ""}
+                value={selectedTask?.id ?? ""}
                 onChange={(event) => {
                   setResetTaskId(undefined);
                   setParams(
@@ -244,8 +238,8 @@ export function ZenPage() {
             {unavailableTask && (
               <p className="zen-task-message" role="status">
                 This task’s timer couldn’t be loaded.{" "}
-                {listedTask && taskDetail.isError && (
-                  <button type="button" onClick={() => void taskDetail.refetch()}>Try again</button>
+                {tasks.isError && (
+                  <button type="button" onClick={() => void tasks.refetch()}>Try again</button>
                 )}
                 <button type="button" onClick={() => setParams({}, { replace: true })}>
                   Focus without a task

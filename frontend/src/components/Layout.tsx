@@ -16,12 +16,14 @@ import {
   workspacesApi,
   type Workspace,
 } from "../features/workspaces/api";
+import { resumeTaskKey, tasksApi, type Task } from "../features/tasks/api";
 import { WorkspaceSwitcher } from "../features/workspaces/WorkspaceSwitcher";
 
 export type WorkspaceContext = {
   user: User;
   workspace: Workspace;
   workspaces: Workspace[];
+  resumeTask: Task | null;
   selectWorkspace: (id: number) => void;
 };
 
@@ -38,6 +40,11 @@ export function Layout() {
   const workspaces = useQuery({
     queryKey: workspaceKey,
     queryFn: ({ signal }) => workspacesApi.list(signal),
+  });
+  const resume = useQuery({
+    queryKey: resumeTaskKey,
+    queryFn: ({ signal }) => tasksApi.resume(signal),
+    enabled: location.pathname === "/",
   });
   const workspace =
     workspaces.data?.find((candidate) => String(candidate.id) === zenWorkspace) ??
@@ -137,6 +144,7 @@ export function Layout() {
                   user: profile.data,
                   workspace,
                   workspaces: workspaces.data ?? [],
+                  resumeTask: resume.data?.task ?? null,
                   selectWorkspace: setActiveId,
                 } satisfies WorkspaceContext
               }
