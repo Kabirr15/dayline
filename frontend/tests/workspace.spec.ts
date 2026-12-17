@@ -193,8 +193,17 @@ test("protected routes, registration, CRUD, filters, theme and logout", async ({
       exact: true,
     }),
   ).toBeVisible();
-  await page.getByLabel("Search tasks").fill("lifecycle");
+  const taskSearch = page.getByLabel("Search tasks");
+  await taskSearch.fill("  lifecycle  ");
   await expect(page.locator(".task-row")).toHaveCount(1);
+  await taskSearch.press("Escape");
+  await expect(taskSearch).toHaveValue("");
+  await taskSearch.fill("unmatched task");
+  await expect(page.getByRole("heading", { name: "Nothing by that name." })).toBeVisible();
+  await page.getByRole("button", { name: "Clear search" }).last().click();
+  await expect(taskSearch).toBeFocused();
+  await expect(taskSearch).toHaveValue("");
+  await taskSearch.fill("lifecycle");
   await page
     .getByRole("button", { name: "Delete: Explain the request lifecycle" })
     .click();

@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useOutletContext } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
 import { Check, ChevronDown, CircleCheck, Plus, Search, Sunrise, X } from "lucide-react";
@@ -25,6 +25,12 @@ function WorkspaceTasks({
     queryFn: ({ signal }) => tasksApi.list(workspace.id, signal),
   });
   const [search, setSearch] = useState("");
+  const searchInput = useRef<HTMLInputElement>(null);
+  const searchTerm = search.trim();
+  const clearSearch = () => {
+    setSearch("");
+    searchInput.current?.focus();
+  };
   const [filter, setFilter] = useState("all");
   const [sort, setSort] = useState("priority");
   const [dialog, setDialog] = useState<{
@@ -44,7 +50,7 @@ function WorkspaceTasks({
     ? Math.round((complete / tasks.length) * 100)
     : 0;
   const status = view === "active" || view === "completed" ? view : filter;
-  const visible = selectTasks(tasks, status, search, sort);
+  const visible = selectTasks(tasks, status, searchTerm, sort);
   const heading =
     view === "overview"
       ? user.nickname
@@ -148,16 +154,20 @@ function WorkspaceTasks({
                 <div className="search-field">
                   <Search size={16} />
                   <input
+                    ref={searchInput}
                     aria-label="Search tasks"
                     placeholder="Search tasks…"
                     value={search}
                     onChange={(event) => setSearch(event.target.value)}
+                    onKeyDown={(event) => {
+                      if (event.key === "Escape" && search) clearSearch();
+                    }}
                   />
                   {search && (
                     <button
                       className="icon-button"
                       aria-label="Clear search"
-                      onClick={() => setSearch("")}
+                      onClick={clearSearch}
                     >
                       <X size={14} />
                     </button>
@@ -197,21 +207,21 @@ function WorkspaceTasks({
                   <CircleCheck size={28} strokeWidth={1.3} />
                 </span>
                 <h3>
-                  {search
+                  {searchTerm
                     ? "Nothing by that name."
                     : tasks.length
                       ? "A little breathing room."
                       : "A fresh start awaits."}
                 </h3>
                 <p>
-                  {search
+                  {searchTerm
                     ? "Try a different word or clear your search."
                     : tasks.length
                       ? "No tasks in this view. You’re free to focus on what’s next."
                       : "That thing on your mind? Give it a home here."}
                 </p>
-                {search ? (
-                  <button className="secondary" onClick={() => setSearch("")}>
+                {searchTerm ? (
+                  <button className="secondary" onClick={clearSearch}>
                     Clear search
                   </button>
                 ) : (
