@@ -30,11 +30,15 @@ describe("API contract validation", () => {
     const tasks = [
       { id: 1, title: "Read", completed: false },
       { id: 2, title: "READ more", completed: true },
-      { id: 3, title: "Write", completed: false },
+      { id: 3, title: "Write", nextStep: "Draft an outline", completed: false },
     ] as Task[];
     expect(
       selectTasks(tasks, "active", "READ", "newest").map((t) => t.id),
     ).toEqual([1]);
+    expect(
+      selectTasks(tasks, "active", "  OUTLINE  ", "newest").map((t) => t.id),
+    ).toEqual([3]);
+    expect(selectTasks(tasks, "completed", "outline", "newest")).toEqual([]);
     expect(selectTasks(tasks, "all", "", "newest").map((t) => t.id)).toEqual([
       3, 2, 1,
     ]);
