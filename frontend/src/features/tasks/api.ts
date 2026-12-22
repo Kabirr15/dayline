@@ -83,11 +83,14 @@ export function selectTasks(
   search: string,
   sort: string,
 ) {
+  const searchTerm = search.trim().toLocaleLowerCase();
   return tasks
     .filter(
       (task) =>
         (status === "all" || task.completed === (status === "completed")) &&
-        task.title.toLocaleLowerCase().includes(search.toLocaleLowerCase()),
+        (!searchTerm ||
+          task.title.toLocaleLowerCase().includes(searchTerm) ||
+          task.nextStep?.toLocaleLowerCase().includes(searchTerm)),
     )
     .sort((a, b) =>
       sort === "title"

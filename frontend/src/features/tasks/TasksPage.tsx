@@ -156,7 +156,7 @@ function WorkspaceTasks({
                   <input
                     ref={searchInput}
                     aria-label="Search tasks"
-                    placeholder="Search tasks…"
+                    placeholder="Search tasks or next steps…"
                     value={search}
                     onChange={(event) => setSearch(event.target.value)}
                     onKeyDown={(event) => {
@@ -208,7 +208,7 @@ function WorkspaceTasks({
                 </span>
                 <h3>
                   {searchTerm
-                    ? "Nothing by that name."
+                    ? "No matching tasks."
                     : tasks.length
                       ? "A little breathing room."
                       : "A fresh start awaits."}

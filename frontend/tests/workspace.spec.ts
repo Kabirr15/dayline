@@ -199,7 +199,7 @@ test("protected routes, registration, CRUD, filters, theme and logout", async ({
   await taskSearch.press("Escape");
   await expect(taskSearch).toHaveValue("");
   await taskSearch.fill("unmatched task");
-  await expect(page.getByRole("heading", { name: "Nothing by that name." })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "No matching tasks." })).toBeVisible();
   await page.getByRole("button", { name: "Clear search" }).last().click();
   await expect(taskSearch).toBeFocused();
   await expect(taskSearch).toHaveValue("");
@@ -214,7 +214,7 @@ test("protected routes, registration, CRUD, filters, theme and logout", async ({
     .click();
   await page.getByRole("button", { name: "Delete task", exact: true }).click();
   await expect(
-    page.getByRole("heading", { name: "Nothing by that name." }),
+    page.getByRole("heading", { name: "No matching tasks." }),
   ).toBeVisible();
   await page.getByRole("link", { name: "Settings" }).click();
   await page.getByRole("button", { name: "Dark", exact: true }).click();
