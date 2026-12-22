@@ -7,7 +7,8 @@ const user = {
   createdAt: "2026-12-01T10:00:00Z",
   updatedAt: "2026-12-01T10:00:00Z",
 };
-const taskList = /^http:\/\/localhost:5173\/api\/tasks\?workspaceId=1$/;
+const taskList = (url: URL) =>
+  url.pathname === "/api/tasks" && url.searchParams.get("workspaceId") === "1";
 async function mockApi(page: Page) {
   let signedIn = false;
   let tasks = [
@@ -30,7 +31,7 @@ async function mockApi(page: Page) {
   }));
   const checkpoints = new Map<number, FocusCheckpoint[]>();
   let checkpointId = 0;
-  await page.route("http://localhost:5173/api/**", async (route) => {
+  await page.route("/api/**", async (route) => {
     const request = route.request();
     const path = new URL(request.url()).pathname.slice(4);
     const method = request.method();
@@ -273,7 +274,7 @@ test("errors, session expiry, keyboard dialog and responsive layouts", async ({
   await page.getByRole("link", { name: "Tasks" }).click();
   await page.reload();
   await expect(page.getByRole("heading", { name: "Hello, kabir." })).toBeVisible();
-  await page.route("http://localhost:5173/api/auth/me", (route) =>
+  await page.route("/api/auth/me", (route) =>
     route.fulfill({ status: 401, json: {} }),
   );
   await page.reload();
@@ -284,7 +285,7 @@ test("errors, session expiry, keyboard dialog and responsive layouts", async ({
 test("backend unavailable and invalid credentials are recoverable", async ({
   page,
 }) => {
-  await page.route("http://localhost:5173/api/**", (route) => route.abort());
+  await page.route("/api/**", (route) => route.abort());
   await page.goto("/login");
   await page.getByLabel("Email address").fill(user.email);
   await page
@@ -292,7 +293,7 @@ test("backend unavailable and invalid credentials are recoverable", async ({
     .fill("correct horse battery staple");
   await page.getByRole("button", { name: "Sign in", exact: true }).click();
   await expect(page.getByRole("alert")).toContainText("couldnâ€™t reach Dayline");
-  await page.route("http://localhost:5173/api/auth/session", (route) =>
+  await page.route("/api/auth/session", (route) =>
     route.fulfill({ status: 401, json: {} }),
   );
   await page.getByRole("button", { name: "Sign in", exact: true }).click();
@@ -316,7 +317,7 @@ test("task loading failure retries, failed writes preserve data, and 401 signs o
   await page.unroute(taskList);
   await page.getByRole("button", { name: "Try again" }).click();
   await expect(page.locator(".task-row")).toHaveCount(5);
-  await page.route("http://localhost:5173/api/tasks/1", (route) =>
+  await page.route("/api/tasks/1", (route) =>
     route.fulfill({ status: 500, json: {} }),
   );
   await page
@@ -334,7 +335,7 @@ test("task loading failure retries, failed writes preserve data, and 401 signs o
       exact: true,
     }),
   ).toHaveAttribute("aria-pressed", "false");
-  await page.route("http://localhost:5173/api/tasks/1", (route) =>
+  await page.route("/api/tasks/1", (route) =>
     route.fulfill({ status: 401, json: {} }),
   );
   await page
@@ -425,6 +426,11 @@ test("Zen keeps the leftover time and both notes across checkpoints", async ({ p
   await page.getByRole("button", { name: "Save checkpoint" }).click();
 
   await expect(resumeCard).toContainText("Learn modules");
+  const search = page.getByRole("textbox", { name: "Search tasks" });
+  await search.fill("modules");
+  await expect(page.locator(".task-row")).toHaveCount(1);
+  await expect(page.locator(".task-row")).toContainText("Review the API integration");
+  await search.press("Escape");
   await expect(resumeCard).toContainText(/^.*2[34]:\d{2} left.*$/);
   await page.screenshot({ path: "test-results/resume-card-desktop.png" });
   await page.setViewportSize({ width: 390, height: 844 });
